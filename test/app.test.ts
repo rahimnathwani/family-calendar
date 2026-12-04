@@ -267,6 +267,8 @@ describe("read-only secret view & headers", () => {
     expect(html).toContain("Daddy");
     expect(html).toContain("Mommy");
     expect(html).toContain("Rami");
+    expect(html).not.toContain('initial: "F"');
+    expect(html).toContain("renderPersonBadges");
 
     const jsonRes = await defaultHandler.fetch(
       new Request(
