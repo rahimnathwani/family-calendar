@@ -1,4 +1,5 @@
 import { AuthorizationError, type AuthRequest } from "@cloudflare/workers-oauth-provider";
+import { resolveFamilyConfig } from "./config";
 import type { AuthProps, Env } from "./types";
 
 const OAUTH_STATE_PREFIX = "oauth_state:";
@@ -65,14 +66,17 @@ export function parseAllowedEmails(raw: string | undefined): Set<string> {
 export function resolveActorLabel(
   email: string,
   name: string | undefined,
-  env: Pick<Env, "DADDY_EMAIL" | "MOMMY_EMAIL">,
+  env: Partial<Env>,
 ): string {
+  const config = resolveFamilyConfig(env);
   const lower = email.toLowerCase();
-  if (env.DADDY_EMAIL && lower === env.DADDY_EMAIL.trim().toLowerCase()) {
-    return "Daddy";
+  const parent1Email = (env.PARENT1_EMAIL || env.DADDY_EMAIL)?.trim().toLowerCase();
+  const parent2Email = (env.PARENT2_EMAIL || env.MOMMY_EMAIL)?.trim().toLowerCase();
+  if (parent1Email && lower === parent1Email) {
+    return config.parent1Name;
   }
-  if (env.MOMMY_EMAIL && lower === env.MOMMY_EMAIL.trim().toLowerCase()) {
-    return "Mommy";
+  if (parent2Email && lower === parent2Email) {
+    return config.parent2Name;
   }
   if (name && name.trim()) {
     return name.trim().split(/\s+/)[0];

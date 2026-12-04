@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build:css": "node scripts/build-css.mjs",
+    "setup": "node scripts/setup.mjs",
     "dev": "npm run build:css && wrangler dev",
     "deploy": "npm run build:css && wrangler deploy",
     "typecheck": "npm run build:css && tsc --noEmit",

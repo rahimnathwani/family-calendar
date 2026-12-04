@@ -1,6 +1,7 @@
 node_modules/
 .wrangler/
 .dev.vars
+wrangler.jsonc
 src/generated/
 dist/
 .DS_Store

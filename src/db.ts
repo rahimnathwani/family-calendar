@@ -198,6 +198,7 @@ export async function getScheduleRange(
   db: D1Database,
   startDate: string,
   endDate: string,
+  homeTimezone: string = HOME_TIMEZONE,
 ): Promise<WeekScheduleResponse> {
   assertDate(startDate, "start_date");
   assertDate(endDate, "end_date");
@@ -268,7 +269,7 @@ export async function getScheduleRange(
     metaMap.set(row.key, row.value);
   }
 
-  const todaySf = getTodayInTz(HOME_TIMEZONE);
+  const todaySf = getTodayInTz(homeTimezone);
   const dates = enumerateDates(startDate, endDate);
 
   const days: DaySchedule[] = dates.map((date) => {
@@ -395,7 +396,7 @@ export async function getScheduleRange(
       todaySf,
       weekStart: startDate,
       weekEnd: endDate,
-      homeTimezone: HOME_TIMEZONE,
+      homeTimezone,
       lastUpdatedAt: metaMap.get("last_updated_at") ?? null,
       lastUpdatedBy: metaMap.get("last_updated_by") ?? null,
     },
@@ -912,11 +913,13 @@ export async function setRecurringException(
   };
 }
 
-export function getDefaultTwoWeekRange(): {
+export function getDefaultTwoWeekRange(
+  homeTimezone: string = HOME_TIMEZONE,
+): {
   startDate: string;
   endDate: string;
 } {
-  const todaySf = getTodayInTz(HOME_TIMEZONE);
+  const todaySf = getTodayInTz(homeTimezone);
   const dow = getDayOfWeekIso(todaySf);
   const monday = addDays(todaySf, -(dow - 1));
   return {

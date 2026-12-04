@@ -22,7 +22,15 @@ export interface Env {
   ALLOWED_EMAILS: string;
   DADDY_EMAIL?: string;
   MOMMY_EMAIL?: string;
+  PARENT1_EMAIL?: string;
+  PARENT2_EMAIL?: string;
+  CALENDAR_TITLE?: string;
+  CHILD_NAME?: string;
+  PARENT1_NAME?: string;
+  PARENT2_NAME?: string;
+  LUNCH_PROGRAM_NAME?: string;
   DEFAULT_TIMEZONE?: string;
+  TIMEZONE_OPTIONS?: string;
   MCP_RESOURCE?: string;
 }
 

@@ -1,6 +1,7 @@
 import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { handleAuthorize, handleCallback } from "./auth";
-import { addDays, getMondayOfWeek, getTodayInTz, HOME_TIMEZONE, isValidDate } from "./dates";
+import { resolveFamilyConfig } from "./config";
+import { addDays, getMondayOfWeek, getTodayInTz, isValidDate } from "./dates";
 import { getScheduleRange } from "./db";
 import { STYLES_CSS } from "./generated/styles";
 import { handleMcpRequest } from "./mcp";
@@ -29,14 +30,17 @@ export async function constantTimeEqual(a: string, b: string): Promise<boolean> 
   return diff === 0;
 }
 
-function resolveWeekBounds(weekStartParam: string | null): {
+function resolveWeekBounds(
+  weekStartParam: string | null,
+  homeTimezone: string,
+): {
   weekStart: string;
   weekEnd: string;
 } {
   const baseDate =
     weekStartParam && isValidDate(weekStartParam)
       ? weekStartParam
-      : getTodayInTz(HOME_TIMEZONE);
+      : getTodayInTz(homeTimezone);
   const weekStart = getMondayOfWeek(baseDate);
   const weekEnd = addDays(weekStart, 6);
   return { weekStart, weekEnd };
@@ -98,9 +102,10 @@ export const defaultHandler = {
         });
       }
 
+      const config = resolveFamilyConfig(env);
       const subRoute = viewMatch[2];
       if (subRoute === "manifest.json") {
-        return new Response(renderManifestJson(expectedToken), {
+        return new Response(renderManifestJson(expectedToken, config), {
           headers: {
             "Content-Type": "application/manifest+json; charset=utf-8",
             ...PRIVATE_VIEW_HEADERS,
@@ -110,8 +115,14 @@ export const defaultHandler = {
 
       const { weekStart, weekEnd } = resolveWeekBounds(
         url.searchParams.get("weekStart"),
+        config.homeTimezone,
       );
-      const data = await getScheduleRange(env.DB, weekStart, weekEnd);
+      const data = await getScheduleRange(
+        env.DB,
+        weekStart,
+        weekEnd,
+        config.homeTimezone,
+      );
 
       if (subRoute === "data") {
         return Response.json(data, {
@@ -119,7 +130,7 @@ export const defaultHandler = {
         });
       }
 
-      return new Response(renderCalendarHtml(data, expectedToken), {
+      return new Response(renderCalendarHtml(data, expectedToken, config), {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           ...PRIVATE_VIEW_HEADERS,

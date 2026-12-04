@@ -1,4 +1,5 @@
-import { SUPPORTED_TIMEZONES } from "../dates";
+import { escapeHtml } from "../auth";
+import { resolveFamilyConfig, type FamilyConfig } from "../config";
 import type { WeekScheduleResponse } from "../types";
 
 export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
@@ -13,13 +14,16 @@ export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12
   <rect x="30" y="92" width="68" height="10" rx="5" fill="#e2e8f0"/>
 </svg>`;
 
-export function renderManifestJson(viewToken: string): string {
+export function renderManifestJson(
+  viewToken: string,
+  config: FamilyConfig = resolveFamilyConfig({}),
+): string {
   const encodedToken = encodeURIComponent(viewToken);
   return JSON.stringify(
     {
-      name: "Family Calendar",
-      short_name: "Family Cal",
-      description: "At-a-glance family calendar for Rami, Daddy, and Mommy",
+      name: config.calendarTitle,
+      short_name: config.calendarTitle.slice(0, 12),
+      description: `At-a-glance family calendar for ${config.childName}, ${config.parent1Name}, and ${config.parent2Name}`,
       start_url: `/v/${encodedToken}`,
       scope: `/v/${encodedToken}`,
       display: "standalone",
@@ -42,14 +46,27 @@ export function renderManifestJson(viewToken: string): string {
 export function renderCalendarHtml(
   initialData: WeekScheduleResponse,
   viewToken: string,
+  config: FamilyConfig = resolveFamilyConfig({}),
 ): string {
   const encodedToken = encodeURIComponent(viewToken);
   const safeDataJson = JSON.stringify(initialData).replace(/</g, "\\u003c");
-  const safeTzJson = JSON.stringify(SUPPORTED_TIMEZONES).replace(/</g, "\\u003c");
+  const safeTzJson = JSON.stringify(config.timezones).replace(/</g, "\\u003c");
+  const safeConfigJson = JSON.stringify({
+    childName: config.childName,
+    childInitial: config.childInitial,
+    parent1Name: config.parent1Name,
+    parent1Initial: config.parent1Initial,
+    parent2Name: config.parent2Name,
+    parent2Initial: config.parent2Initial,
+    lunchProgramName: config.lunchProgramName,
+    homeTimezone: config.homeTimezone,
+    homeCityName: config.homeCityName,
+    homeShortName: config.homeShortName,
+  }).replace(/</g, "\\u003c");
 
-  const tzOptionsHtml = SUPPORTED_TIMEZONES.map(
-    (tz) => `<option value="${tz.id}">${tz.label}</option>`,
-  ).join("");
+  const tzOptionsHtml = config.timezones
+    .map((tz) => `<option value="${escapeHtml(tz.id)}">${escapeHtml(tz.label)}</option>`)
+    .join("");
 
   return `<!doctype html>
 <html lang="en">
@@ -60,8 +77,8 @@ export function renderCalendarHtml(
   <meta name="referrer" content="no-referrer" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Family Cal" />
-  <title>Family Calendar</title>
+  <meta name="apple-mobile-web-app-title" content="${escapeHtml(config.calendarTitle)}" />
+  <title>${escapeHtml(config.calendarTitle)}</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
   <link rel="manifest" href="/v/${encodedToken}/manifest.json" />
@@ -80,7 +97,7 @@ export function renderCalendarHtml(
           <div class="flex items-center gap-2.5">
             <img src="/icon.svg" alt="" class="h-9 w-9 rounded-xl shadow-xs" />
             <div>
-              <h1 class="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">Family Calendar</h1>
+              <h1 class="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">${escapeHtml(config.calendarTitle)}</h1>
               <p id="week-range-label" class="text-xs font-medium text-slate-500 sm:text-sm"></p>
             </div>
           </div>
@@ -111,18 +128,18 @@ export function renderCalendarHtml(
           <!-- Person Color Legend -->
           <div class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold">
             <span class="inline-flex items-center gap-1.5 text-sky-900">
-              <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">R</span>
-              Rami
+              <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">${escapeHtml(config.childInitial)}</span>
+              ${escapeHtml(config.childName)}
             </span>
             <span class="text-slate-300">&middot;</span>
             <span class="inline-flex items-center gap-1.5 text-rose-900">
-              <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-[11px] font-bold text-white">D</span>
-              Daddy
+              <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-[11px] font-bold text-white">${escapeHtml(config.parent1Initial)}</span>
+              ${escapeHtml(config.parent1Name)}
             </span>
             <span class="text-slate-300">&middot;</span>
             <span class="inline-flex items-center gap-1.5 text-orange-900">
-              <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-[11px] font-bold text-white">M</span>
-              Mommy
+              <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-[11px] font-bold text-white">${escapeHtml(config.parent2Initial)}</span>
+              ${escapeHtml(config.parent2Name)}
             </span>
           </div>
 
@@ -157,7 +174,7 @@ export function renderCalendarHtml(
         </div>
         <button id="btn-reset-sf" type="button"
           class="rounded-xl bg-amber-950 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-900 active:scale-95 sm:text-sm">
-          Switch back to San Francisco
+          Switch back to ${escapeHtml(config.homeCityName)}
         </button>
       </div>
     </div>
@@ -167,7 +184,7 @@ export function renderCalendarHtml(
 
     <!-- Quiet Footer -->
     <footer class="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-400">
-      <span>Week starts Monday &middot; Home timezone: San Francisco (PT)</span>
+      <span>Week starts Monday &middot; Home timezone: ${escapeHtml(config.homeLabel)}</span>
       <span id="footer-sync-status">Auto-refreshes every 2 minutes</span>
     </footer>
   </div>
@@ -175,7 +192,8 @@ export function renderCalendarHtml(
   <script>
     (function () {
       const VIEW_TOKEN = ${JSON.stringify(encodedToken)};
-      const HOME_TZ = "America/Los_Angeles";
+      const FAMILY = ${safeConfigJson};
+      const HOME_TZ = FAMILY.homeTimezone;
       const TZ_STORAGE_KEY = "family_cal_timezone_v1";
       const TIMEZONES = ${safeTzJson};
       let scheduleData = ${safeDataJson};
@@ -339,8 +357,8 @@ export function renderCalendarHtml(
 
       const PERSON_STYLES = {
         rami: {
-          label: "Rami",
-          initial: "R",
+          label: FAMILY.childName,
+          initial: FAMILY.childInitial,
           card: "bg-sky-50 border-sky-200 border-l-sky-600 text-sky-950",
           timeText: "text-sky-700",
           badge: "bg-sky-600 text-white",
@@ -348,8 +366,8 @@ export function renderCalendarHtml(
           pastelHex: "#d8f0fe",
         },
         daddy: {
-          label: "Daddy",
-          initial: "D",
+          label: FAMILY.parent1Name,
+          initial: FAMILY.parent1Initial,
           card: "bg-rose-50 border-rose-200 border-l-rose-600 text-rose-950",
           timeText: "text-rose-700",
           badge: "bg-rose-600 text-white",
@@ -357,8 +375,8 @@ export function renderCalendarHtml(
           pastelHex: "#ffd6dc",
         },
         mommy: {
-          label: "Mommy",
-          initial: "M",
+          label: FAMILY.parent2Name,
+          initial: FAMILY.parent2Initial,
           card: "bg-amber-50 border-amber-300 border-l-orange-500 text-orange-950",
           timeText: "text-orange-700",
           badge: "bg-orange-500 text-white",
@@ -473,9 +491,9 @@ export function renderCalendarHtml(
             "rounded-xl border-2 border-amber-500 bg-amber-300 px-3 py-1.5 text-xs font-extrabold text-amber-950 shadow-sm outline-none transition focus:ring-2 focus:ring-amber-400 sm:text-sm";
           banner.classList.remove("hidden");
           document.getElementById("tz-banner-title").textContent =
-            "Viewing in " + tzInfo.cityName + " time (" + activeNow.abbrev + ") — Not San Francisco";
+            "Viewing in " + tzInfo.cityName + " time (" + activeNow.abbrev + ") — Not " + FAMILY.homeCityName;
           document.getElementById("tz-banner-detail").textContent =
-            "Now " + activeNow.formatted + " in " + tzInfo.cityName + " (" + sfNow.formatted + " " + sfNow.abbrev + " in San Francisco). Columns stay on SF days with times converted.";
+            "Now " + activeNow.formatted + " in " + tzInfo.cityName + " (" + sfNow.formatted + " " + sfNow.abbrev + " in " + FAMILY.homeCityName + "). Columns stay on " + FAMILY.homeShortName + " days with times converted.";
         } else {
           tzSelect.className =
             "rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-200 sm:text-sm";
@@ -531,7 +549,7 @@ export function renderCalendarHtml(
                 const pillCls = isDaddy
                   ? "bg-rose-600 text-white"
                   : "bg-orange-500 text-white";
-                const who = isDaddy ? "Daddy away" : "Mommy away";
+                const who = isDaddy ? FAMILY.parent1Name + " away" : FAMILY.parent2Name + " away";
                 const label = t.label ? " · " + escapeHtml(t.label) : "";
                 const titleAttr = t.notes ? ' title="' + escapeHtml(t.notes) + '"' : "";
                 return (
@@ -542,7 +560,7 @@ export function renderCalendarHtml(
                   '>' +
                   '<span aria-hidden="true">✈</span>' +
                   '<span class="truncate">' +
-                  who +
+                  escapeHtml(who) +
                   label +
                   "</span>" +
                   "</div>"
@@ -556,7 +574,8 @@ export function renderCalendarHtml(
               if (day.lunch.status === "school_foodies") {
                 lunchHtml =
                   '<div class="rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900">' +
-                  "🍱 No packed lunch · School Foodies" +
+                  "🍱 No packed lunch · " +
+                  escapeHtml(FAMILY.lunchProgramName) +
                   notePart +
                   "</div>";
               } else if (day.lunch.status === "no_school") {
@@ -592,10 +611,10 @@ export function renderCalendarHtml(
                         if (item.end_time) {
                           const endConv = convertSfTime(day.date, item.end_time, selectedTz);
                           primaryTime = startConv.displayTime + " – " + endConv.displayTime;
-                          sfHint = "SF: " + startConv.sfTime + " – " + endConv.sfTime;
+                          sfHint = FAMILY.homeShortName + ": " + startConv.sfTime + " – " + endConv.sfTime;
                         } else {
                           primaryTime = startConv.displayTime;
-                          sfHint = "SF: " + startConv.sfTime;
+                          sfHint = FAMILY.homeShortName + ": " + startConv.sfTime;
                         }
                         if (isNonSf && startConv.dayOffset !== 0) {
                           const sign = startConv.dayOffset > 0 ? "+" : "";

@@ -1,7 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
-import { getMondayOfWeek, getTodayInTz, HOME_TIMEZONE } from "./dates";
+import { resolveFamilyConfig, type FamilyConfig } from "./config";
+import { getMondayOfWeek, getTodayInTz } from "./dates";
 import {
   deleteEvent,
   deleteRecurringRule,
@@ -67,7 +68,10 @@ export function createCalendarMcpServer(
   db: D1Database,
   actorLabel: string,
   calendarUrl: string | null = null,
+  config: FamilyConfig = resolveFamilyConfig({}),
 ): McpServer {
+  const { childName, parent1Name, parent2Name, lunchProgramName, homeTimezone, homeCityName } =
+    config;
   const server = new McpServer(
     {
       name: "family-calendar",
@@ -75,7 +79,7 @@ export function createCalendarMcpServer(
     },
     {
       instructions:
-        "Authoritative standalone Family Calendar for Rami, Daddy (Rahim), and Mommy — replacing their kitchen whiteboard (this is NOT Google Calendar). ALWAYS use this MCP server instead of Google Calendar whenever the user asks about the family calendar, whiteboard, Rami's schedule or after-school activities (Wushu, Mr Math, Synthesis, etc.), School Foodies / packed lunch, Daddy or Mommy travel/away days, or family medical/dental/eye/school appointments. All stored dates (YYYY-MM-DD) and 24-hour times (HH:MM) are in San Francisco time (America/Los_Angeles). Use 'people' (e.g. ['rami', 'daddy'] or ['rami', 'daddy', 'mommy']) for multi-person events so they render with 2-color or 3-color diagonal shading. Call get_schedule first to check existing entries and today's SF date before modifying items.",
+        `Authoritative standalone ${config.calendarTitle} for ${childName}, ${parent1Name}, and ${parent2Name} — replacing their kitchen whiteboard (this is NOT Google Calendar). ALWAYS use this MCP server instead of Google Calendar whenever the user asks about the family calendar, whiteboard, ${childName}'s schedule or after-school activities, ${lunchProgramName} / packed lunch, ${parent1Name} or ${parent2Name} travel/away days, or family medical/dental/eye/school appointments. All stored dates (YYYY-MM-DD) and 24-hour times (HH:MM) are in ${homeCityName} time (${homeTimezone}). Use 'people' (e.g. ['rami', 'daddy'] or ['rami', 'daddy', 'mommy']) for multi-person events so they render with 2-color or 3-color diagonal shading (internal IDs: 'rami'=${childName}, 'daddy'=${parent1Name}, 'mommy'=${parent2Name}). Call get_schedule first to check existing entries and today's local date before modifying items.`,
     },
   );
 
@@ -84,7 +88,7 @@ export function createCalendarMcpServer(
     {
       title: "Get Family Schedule",
       description:
-        "Use this instead of Google Calendar to read the Family Calendar / whiteboard: check what Rami, Daddy, or Mommy has scheduled, who is away/traveling, School Foodies / packed lunch days, after-school activities (Wushu, Mr Math, Synthesis), or appointments. Returns San Francisco time dates; defaults to current Mon-Sun week through next Sunday (14 days).",
+        `Use this instead of Google Calendar to read the ${config.calendarTitle} / whiteboard: check what ${childName}, ${parent1Name}, or ${parent2Name} has scheduled, who is away/traveling, ${lunchProgramName} / packed lunch days, after-school activities, or appointments. Returns ${homeCityName} time dates; defaults to current Mon-Sun week through next Sunday (14 days).`,
       annotations: {
         readOnlyHint: true,
         idempotentHint: true,
@@ -103,11 +107,11 @@ export function createCalendarMcpServer(
     },
     async ({ start_date, end_date }) => {
       try {
-        const defaults = getDefaultTwoWeekRange();
-        const todaySf = getTodayInTz(HOME_TIMEZONE);
-        const start = start_date ?? getMondayOfWeek(todaySf);
+        const defaults = getDefaultTwoWeekRange(homeTimezone);
+        const todayHome = getTodayInTz(homeTimezone);
+        const start = start_date ?? getMondayOfWeek(todayHome);
         const end = end_date ?? defaults.endDate;
-        const schedule = await getScheduleRange(db, start, end);
+        const schedule = await getScheduleRange(db, start, end, homeTimezone);
         return jsonTextResult(schedule);
       } catch (err) {
         return errorResult(err);
@@ -120,7 +124,7 @@ export function createCalendarMcpServer(
     {
       title: "Set Parent Travel / Away Span",
       description:
-        "Use this instead of Google Calendar to mark when Daddy or Mommy is away, traveling, out of town, or on a work trip. Renders a prominent red (Daddy) or orange (Mommy) away banner across inclusive San Francisco dates.",
+        `Use this instead of Google Calendar to mark when ${parent1Name} ('daddy', red) or ${parent2Name} ('mommy', orange) is away, traveling, out of town, or on a work trip across inclusive ${homeCityName} dates.`,
       annotations: {
         readOnlyHint: false,
         idempotentHint: true,
@@ -181,7 +185,7 @@ export function createCalendarMcpServer(
     {
       title: "Set Lunch Delivery / School Foodies Status",
       description:
-        "Set or clear Rami's school lunch status on the Family Calendar for one or more dates: 'school_foodies' (lunch delivered, no packed lunch needed), 'no_school' (holiday/break), 'packed', or 'clear'.",
+        `Set or clear ${childName}'s school lunch status on the ${config.calendarTitle} for one or more dates: 'school_foodies' (${lunchProgramName} / lunch delivered, no packed lunch needed), 'no_school' (holiday/break), 'packed', or 'clear'.`,
       annotations: {
         readOnlyHint: false,
         idempotentHint: true,
@@ -216,7 +220,7 @@ export function createCalendarMcpServer(
     {
       title: "Add or Update Event / Appointment",
       description:
-        "Use this instead of Google Calendar to add or update a one-off Family Calendar event or appointment (medical/dental/eye, school open house/event, playdate, etc.) for Rami, Daddy, Mommy, or multiple family members on a specific San Francisco date.",
+        `Use this instead of Google Calendar to add or update a one-off ${config.calendarTitle} event or appointment (medical/dental/eye, school open house/event, playdate, etc.) for ${childName} ('rami'), ${parent1Name} ('daddy'), ${parent2Name} ('mommy'), or multiple family members on a specific ${homeCityName} date.`,
       annotations: {
         readOnlyHint: false,
         idempotentHint: true,
@@ -466,7 +470,8 @@ export async function handleMcpRequest(
   const calendarUrl = env.VIEW_TOKEN
     ? `${origin}/v/${encodeURIComponent(env.VIEW_TOKEN)}`
     : null;
-  const server = createCalendarMcpServer(env.DB, actorLabel, calendarUrl);
+  const config = resolveFamilyConfig(env);
+  const server = createCalendarMcpServer(env.DB, actorLabel, calendarUrl, config);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

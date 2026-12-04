@@ -326,6 +326,33 @@ describe("read-only secret view & headers", () => {
     expect(cssText).toContain("bg-rose-600");
     expect(cssText).toContain("bg-orange-500");
   });
+
+  it("supports customizing family names, lunch label, and home timezone via env vars", async () => {
+    const customEnv = makeEnv({
+      CALENDAR_TITLE: "Miller Board",
+      CHILD_NAME: "Leo",
+      PARENT1_NAME: "Alex",
+      PARENT2_NAME: "Sam",
+      LUNCH_PROGRAM_NAME: "Hot Lunch",
+      DEFAULT_TIMEZONE: "America/New_York",
+    });
+    const ctx = makeExecCtx();
+
+    const res = await defaultHandler.fetch(
+      new Request(`https://calendar.example.test/v/${customEnv.VIEW_TOKEN}`),
+      customEnv,
+      ctx,
+    );
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("Miller Board");
+    expect(html).toContain("Leo");
+    expect(html).toContain("Alex");
+    expect(html).toContain("Sam");
+    expect(html).toContain("Hot Lunch");
+    expect(html).toContain("America/New_York");
+    expect(html).toContain("Switch back to New York");
+  });
 });
 
 describe("OAuth protection & Google allowlist", () => {
