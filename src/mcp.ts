@@ -17,9 +17,19 @@ import {
 } from "./db";
 import type { Env } from "./types";
 
+const memberSchema = z.enum(["rami", "daddy", "mommy"]);
+
+const peopleSchema = z
+  .array(memberSchema)
+  .min(1)
+  .optional()
+  .describe(
+    "One, two, or all three people attending (e.g. ['rami', 'daddy'] for 2-color diagonal shading, or ['rami', 'daddy', 'mommy'] for all three). Preferred over 'person'.",
+  );
+
 const personSchema = z
   .enum(["rami", "daddy", "mommy", "family"])
-  .describe("Who this is for: 'rami' (blue), 'daddy' (red), 'mommy' (orange), or 'family'.");
+  .describe("Legacy single-person or 'family' (all three). Prefer 'people' when 2 or 3 people attend.");
 
 const parentSchema = z
   .enum(["daddy", "mommy"])
@@ -65,7 +75,7 @@ export function createCalendarMcpServer(
     },
     {
       instructions:
-        "Manages the standalone family calendar for Rami, Daddy, and Mommy. All stored dates (YYYY-MM-DD) and 24-hour times (HH:MM) are in San Francisco time (America/Los_Angeles). Call get_schedule first to check existing entries and today's SF date before modifying items.",
+        "Manages the standalone family calendar for Rami, Daddy, and Mommy. All stored dates (YYYY-MM-DD) and 24-hour times (HH:MM) are in San Francisco time (America/Los_Angeles). Use 'people' (e.g. ['rami', 'daddy'] or ['rami', 'daddy', 'mommy']) for multi-person events so they render with 2-color or 3-color diagonal shading. Call get_schedule first to check existing entries and today's SF date before modifying items.",
     },
   );
 
@@ -192,7 +202,8 @@ export function createCalendarMcpServer(
           .optional()
           .describe("Existing event ID to update. Omit to create a new event."),
         title: z.string().describe("Clear, kid-friendly title, e.g. 'Dentist Checkup' or 'Eye Exam'."),
-        person: personSchema,
+        people: peopleSchema,
+        person: personSchema.optional(),
         date: z.string().describe("Date in YYYY-MM-DD (SF time)."),
         start_time: z
           .string()
@@ -268,7 +279,8 @@ export function createCalendarMcpServer(
           .optional()
           .describe("Existing recurring rule ID to update. Omit to create a new rule."),
         title: z.string().describe("Activity title, e.g. 'Wushu', 'Mr Math', 'Synthesis'."),
-        person: personSchema,
+        people: peopleSchema,
+        person: personSchema.optional(),
         days_of_week: z
           .array(z.union([z.number().int().min(1).max(7), z.string()]))
           .min(1)

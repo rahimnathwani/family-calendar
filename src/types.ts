@@ -1,6 +1,7 @@
 import type { OAuthHelpers } from "@cloudflare/workers-oauth-provider";
 
-export type PersonId = "rami" | "daddy" | "mommy" | "family";
+export type MemberPersonId = "rami" | "daddy" | "mommy";
+export type PersonId = MemberPersonId | "family";
 export type ParentPersonId = "daddy" | "mommy";
 export type LunchStatus = "school_foodies" | "packed" | "no_school";
 export type EventCategory = "activity" | "medical" | "school" | "other";
@@ -47,6 +48,7 @@ export interface EventRecord {
   id: string;
   title: string;
   person: PersonId;
+  people: MemberPersonId[];
   date: string;
   start_time: string | null;
   end_time: string | null;
@@ -61,6 +63,7 @@ export interface RecurringRuleRecord {
   id: string;
   title: string;
   person: PersonId;
+  people: MemberPersonId[];
   days_of_week: number[];
   start_time: string;
   end_time: string | null;
@@ -94,6 +97,7 @@ export interface ScheduleItem {
   rule_id?: string;
   title: string;
   person: PersonId;
+  people: MemberPersonId[];
   date: string;
   start_time: string | null;
   end_time: string | null;

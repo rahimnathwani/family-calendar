@@ -188,10 +188,40 @@ describe("MCP Streamable HTTP server + D1 schedule engine", () => {
     });
     const dentistId = (dentistRes.event as { id: string }).id;
 
+    // 5. Multi-person event (2 people) and legacy 'family' event (all 3) plus 2-person recurring
+    await callMcpTool(env, "upsert_event", {
+      title: "Father-Son Bike Ride",
+      people: ["rami", "daddy"],
+      date: "2026-12-05",
+      start_time: "10:00",
+    });
+    await callMcpTool(env, "upsert_event", {
+      title: "Family Dinner",
+      person: "family",
+      date: "2026-12-05",
+      start_time: "18:00",
+    });
+    await callMcpTool(env, "upsert_recurring_activity", {
+      title: "Parents Sync",
+      people: ["daddy", "mommy"],
+      days_of_week: ["sat"],
+      start_time: "08:30",
+    });
+
     // Inspect schedule for Mon 2026-11-30 .. Sun 2026-12-06
     const schedule = await getScheduleRange(env.DB, "2026-11-30", "2026-12-06");
     expect(schedule.days).toHaveLength(7);
     expect(schedule.meta.lastUpdatedBy).toBe("Daddy");
+
+    const sat = schedule.days[5]; // 2026-12-05
+    expect(sat.items.map((i) => i.title)).toEqual([
+      "Parents Sync",
+      "Father-Son Bike Ride",
+      "Family Dinner",
+    ]);
+    expect(sat.items[0].people).toEqual(["daddy", "mommy"]);
+    expect(sat.items[1].people).toEqual(["rami", "daddy"]);
+    expect(sat.items[2].people).toEqual(["rami", "daddy", "mommy"]);
 
     const tue = schedule.days[1]; // 2026-12-01
     expect(tue.date).toBe("2026-12-01");
@@ -269,6 +299,8 @@ describe("read-only secret view & headers", () => {
     expect(html).toContain("Rami");
     expect(html).not.toContain('initial: "F"');
     expect(html).toContain("renderPersonBadges");
+    expect(html).toContain("buildDiagonalBackground");
+    expect(html).toContain("repeating-linear-gradient(135deg");
 
     const jsonRes = await defaultHandler.fetch(
       new Request(

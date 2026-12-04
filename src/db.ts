@@ -15,6 +15,7 @@ import type {
   EventRecord,
   LunchDayRecord,
   LunchStatus,
+  MemberPersonId,
   ParentPersonId,
   PersonId,
   RecurringExceptionRecord,
@@ -36,6 +37,64 @@ function assertDate(date: string, fieldName: string): void {
   if (!isValidDate(date)) {
     throw new Error(`Invalid ${fieldName}: "${date}". Expected YYYY-MM-DD.`);
   }
+}
+
+const MEMBER_ORDER: readonly MemberPersonId[] = ["rami", "daddy", "mommy"];
+
+function normalizePeople(
+  people?: MemberPersonId[],
+  person?: PersonId,
+): { people: MemberPersonId[]; legacyPerson: PersonId } {
+  let normalized: MemberPersonId[];
+  if (people && people.length > 0) {
+    const set = new Set<MemberPersonId>();
+    for (const p of people) {
+      if (p === "rami" || p === "daddy" || p === "mommy") {
+        set.add(p);
+      } else {
+        throw new Error(`Invalid person in people array: "${String(p)}".`);
+      }
+    }
+    normalized = MEMBER_ORDER.filter((m) => set.has(m));
+  } else if (person === "family") {
+    normalized = [...MEMBER_ORDER];
+  } else if (person === "rami" || person === "daddy" || person === "mommy") {
+    normalized = [person];
+  } else {
+    throw new Error("Provide either 'people' (array of rami/daddy/mommy) or 'person'.");
+  }
+
+  if (normalized.length === 0) {
+    throw new Error("people must contain at least one person.");
+  }
+
+  const legacyPerson: PersonId =
+    normalized.length === 1 ? normalized[0] : "family";
+  return { people: normalized, legacyPerson };
+}
+
+function parseStoredPeople(
+  peopleJson: string | null | undefined,
+  legacyPerson: PersonId,
+): MemberPersonId[] {
+  if (peopleJson) {
+    try {
+      const parsed = JSON.parse(peopleJson) as unknown;
+      if (Array.isArray(parsed)) {
+        const set = new Set<MemberPersonId>();
+        for (const p of parsed) {
+          if (p === "rami" || p === "daddy" || p === "mommy") {
+            set.add(p);
+          }
+        }
+        const ordered = MEMBER_ORDER.filter((m) => set.has(m));
+        if (ordered.length > 0) return ordered;
+      }
+    } catch {
+      // Fall back to legacyPerson column
+    }
+  }
+  return legacyPerson === "family" ? [...MEMBER_ORDER] : [legacyPerson];
 }
 
 function assertOptionalTime(
@@ -92,6 +151,7 @@ interface RawEventRow {
   id: string;
   title: string;
   person: PersonId;
+  people: string | null;
   date: string;
   start_time: string | null;
   end_time: string | null;
@@ -106,6 +166,7 @@ interface RawRecurringRuleRow {
   id: string;
   title: string;
   person: PersonId;
+  people: string | null;
   days_of_week: string;
   start_time: string;
   end_time: string | null;
@@ -160,13 +221,13 @@ export async function getScheduleRange(
         .all<RawLunchRow>(),
       db
         .prepare(
-          "SELECT id, title, person, date, start_time, end_time, category, location, notes, created_at, updated_at FROM events WHERE date >= ?1 AND date <= ?2 ORDER BY date ASC",
+          "SELECT id, title, person, people, date, start_time, end_time, category, location, notes, created_at, updated_at FROM events WHERE date >= ?1 AND date <= ?2 ORDER BY date ASC",
         )
         .bind(startDate, endDate)
         .all<RawEventRow>(),
       db
         .prepare(
-          "SELECT id, title, person, days_of_week, start_time, end_time, category, location, notes, start_date, end_date, active, created_at, updated_at FROM recurring_rules WHERE active = 1 ORDER BY start_time ASC, title ASC",
+          "SELECT id, title, person, people, days_of_week, start_time, end_time, category, location, notes, start_date, end_date, active, created_at, updated_at FROM recurring_rules WHERE active = 1 ORDER BY start_time ASC, title ASC",
         )
         .all<RawRecurringRuleRow>(),
       db
@@ -198,6 +259,7 @@ export async function getScheduleRange(
 
   const parsedRules = (rulesRes.results ?? []).map((r) => ({
     ...r,
+    peopleList: parseStoredPeople(r.people, r.person),
     daysSet: new Set<number>(JSON.parse(r.days_of_week) as number[]),
   }));
 
@@ -239,6 +301,7 @@ export async function getScheduleRange(
         source: "event",
         title: ev.title,
         person: ev.person,
+        people: parseStoredPeople(ev.people, ev.person),
         date,
         start_time: ev.start_time,
         end_time: ev.end_time,
@@ -264,6 +327,7 @@ export async function getScheduleRange(
             rule_id: rule.id,
             title: rule.title,
             person: rule.person,
+            people: rule.peopleList,
             date,
             start_time: rule.start_time,
             end_time: rule.end_time,
@@ -284,6 +348,7 @@ export async function getScheduleRange(
         rule_id: rule.id,
         title: (overridden && ex?.override_title) || rule.title,
         person: rule.person,
+        people: rule.peopleList,
         date,
         start_time: (overridden && ex?.override_start_time) || rule.start_time,
         end_time:
@@ -475,7 +540,8 @@ export async function upsertEvent(
   input: {
     id?: string;
     title: string;
-    person: PersonId;
+    person?: PersonId;
+    people?: MemberPersonId[];
     date: string;
     start_time?: string | null;
     end_time?: string | null;
@@ -486,6 +552,7 @@ export async function upsertEvent(
   actorLabel: string,
 ): Promise<EventRecord> {
   assertDate(input.date, "date");
+  const { people, legacyPerson } = normalizePeople(input.people, input.person);
   const startTime = assertOptionalTime(input.start_time, "start_time");
   const endTime = assertOptionalTime(input.end_time, "end_time");
   if (endTime && !startTime) {
@@ -513,11 +580,12 @@ export async function upsertEvent(
 
   await db
     .prepare(
-      `INSERT INTO events (id, title, person, date, start_time, end_time, category, location, notes, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+      `INSERT INTO events (id, title, person, people, date, start_time, end_time, category, location, notes, created_at, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
        ON CONFLICT(id) DO UPDATE SET
          title = excluded.title,
          person = excluded.person,
+         people = excluded.people,
          date = excluded.date,
          start_time = excluded.start_time,
          end_time = excluded.end_time,
@@ -529,7 +597,8 @@ export async function upsertEvent(
     .bind(
       id,
       title,
-      input.person,
+      legacyPerson,
+      JSON.stringify(people),
       input.date,
       startTime,
       endTime,
@@ -546,7 +615,8 @@ export async function upsertEvent(
   return {
     id,
     title,
-    person: input.person,
+    person: legacyPerson,
+    people,
     date: input.date,
     start_time: startTime,
     end_time: endTime,
@@ -576,7 +646,7 @@ export async function listRecurringRules(
 ): Promise<RecurringRuleRecord[]> {
   const res = await db
     .prepare(
-      "SELECT id, title, person, days_of_week, start_time, end_time, category, location, notes, start_date, end_date, active, created_at, updated_at FROM recurring_rules ORDER BY active DESC, start_time ASC, title ASC",
+      "SELECT id, title, person, people, days_of_week, start_time, end_time, category, location, notes, start_date, end_date, active, created_at, updated_at FROM recurring_rules ORDER BY active DESC, start_time ASC, title ASC",
     )
     .all<RawRecurringRuleRow>();
 
@@ -584,6 +654,7 @@ export async function listRecurringRules(
     id: row.id,
     title: row.title,
     person: row.person,
+    people: parseStoredPeople(row.people, row.person),
     days_of_week: JSON.parse(row.days_of_week) as number[],
     start_time: row.start_time,
     end_time: row.end_time,
@@ -603,7 +674,8 @@ export async function upsertRecurringRule(
   input: {
     id?: string;
     title: string;
-    person: PersonId;
+    person?: PersonId;
+    people?: MemberPersonId[];
     days_of_week: Array<number | string>;
     start_time: string;
     end_time?: string | null;
@@ -619,6 +691,7 @@ export async function upsertRecurringRule(
   const title = input.title.trim();
   if (!title) throw new Error("title cannot be empty.");
 
+  const { people, legacyPerson } = normalizePeople(input.people, input.person);
   const days = normalizeDaysOfWeek(input.days_of_week);
   const startTime = assertOptionalTime(input.start_time, "start_time");
   if (!startTime) throw new Error("start_time is required for recurring activities.");
@@ -651,11 +724,12 @@ export async function upsertRecurringRule(
 
   await db
     .prepare(
-      `INSERT INTO recurring_rules (id, title, person, days_of_week, start_time, end_time, category, location, notes, start_date, end_date, active, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+      `INSERT INTO recurring_rules (id, title, person, people, days_of_week, start_time, end_time, category, location, notes, start_date, end_date, active, created_at, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
        ON CONFLICT(id) DO UPDATE SET
          title = excluded.title,
          person = excluded.person,
+         people = excluded.people,
          days_of_week = excluded.days_of_week,
          start_time = excluded.start_time,
          end_time = excluded.end_time,
@@ -670,7 +744,8 @@ export async function upsertRecurringRule(
     .bind(
       id,
       title,
-      input.person,
+      legacyPerson,
+      JSON.stringify(people),
       JSON.stringify(days),
       startTime,
       endTime,
@@ -690,7 +765,8 @@ export async function upsertRecurringRule(
   return {
     id,
     title,
-    person: input.person,
+    person: legacyPerson,
+    people,
     days_of_week: days,
     start_time: startTime,
     end_time: endTime,

@@ -69,7 +69,7 @@ export function renderCalendarHtml(
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-900 selection:bg-sky-200">
   <!-- Tailwind safelist for person & state styling rendered in client script -->
-  <div class="hidden bg-sky-50 border-sky-200 border-l-sky-600 text-sky-950 text-sky-700 bg-sky-600 bg-rose-50 border-rose-200 border-l-rose-600 text-rose-950 text-rose-700 bg-rose-600 bg-amber-50 border-amber-300 border-l-orange-500 text-orange-950 text-orange-700 bg-orange-500 bg-emerald-50 border-emerald-300 text-emerald-900 bg-violet-50 border-violet-200 text-violet-900 bg-slate-50 bg-slate-50/80 border-slate-200 border-slate-300 border-slate-900 bg-slate-900 text-slate-900 text-slate-700 text-slate-500 ring-2 ring-slate-900 shadow-md bg-amber-400 text-amber-950 border-amber-500 ring-amber-400 relative overflow-hidden pl-3.5 w-1 flex-col gap-1 flex-1 h-5 w-5 text-[10px] inset-y-0 left-0"></div>
+  <div class="hidden bg-sky-50 border-sky-200 border-l-sky-600 text-sky-950 text-sky-700 bg-sky-600 bg-rose-50 border-rose-200 border-l-rose-600 text-rose-950 text-rose-700 bg-rose-600 bg-amber-50 border-amber-300 border-l-orange-500 text-orange-950 text-orange-700 bg-orange-500 bg-emerald-50 border-emerald-300 text-emerald-900 bg-violet-50 border-violet-200 text-violet-900 bg-slate-50 bg-slate-50/80 border-slate-200 border-slate-200/90 border-slate-300 border-slate-900 bg-slate-900 text-slate-900 text-slate-800 text-slate-700 text-slate-500 ring-2 ring-slate-900 shadow-md bg-amber-400 text-amber-950 border-amber-500 ring-amber-400 relative overflow-hidden pl-3.5 w-1 flex-col gap-1 flex-1 h-5 w-5 text-[10px] inset-y-0 left-0"></div>
 
   <div class="mx-auto max-w-[1600px] px-3 py-3 sm:px-5 sm:py-4">
     <!-- Top Header -->
@@ -344,6 +344,8 @@ export function renderCalendarHtml(
           card: "bg-sky-50 border-sky-200 border-l-sky-600 text-sky-950",
           timeText: "text-sky-700",
           badge: "bg-sky-600 text-white",
+          barBg: "bg-sky-600",
+          pastelHex: "#d8f0fe",
         },
         daddy: {
           label: "Daddy",
@@ -351,6 +353,8 @@ export function renderCalendarHtml(
           card: "bg-rose-50 border-rose-200 border-l-rose-600 text-rose-950",
           timeText: "text-rose-700",
           badge: "bg-rose-600 text-white",
+          barBg: "bg-rose-600",
+          pastelHex: "#ffd6dc",
         },
         mommy: {
           label: "Mommy",
@@ -358,45 +362,89 @@ export function renderCalendarHtml(
           card: "bg-amber-50 border-amber-300 border-l-orange-500 text-orange-950",
           timeText: "text-orange-700",
           badge: "bg-orange-500 text-white",
-        },
-        family: {
-          label: "Everyone",
-          card: "bg-slate-50/80 border-slate-200 text-slate-900",
-          timeText: "text-slate-700",
-          isFamily: true,
+          barBg: "bg-orange-500",
+          pastelHex: "#ffe0b8",
         },
       };
 
-      function renderPersonBadges(person, muted) {
-        if (person === "family") {
-          const members = [
-            { label: "Rami", initial: "R", bg: muted ? "bg-slate-300" : "bg-sky-600" },
-            { label: "Daddy", initial: "D", bg: muted ? "bg-slate-300" : "bg-rose-600" },
-            { label: "Mommy", initial: "M", bg: muted ? "bg-slate-300" : "bg-orange-500" },
-          ];
+      function resolveItemPeople(item) {
+        if (Array.isArray(item.people) && item.people.length > 0) {
+          return item.people.filter((p) => PERSON_STYLES[p]);
+        }
+        if (item.person === "family") return ["rami", "daddy", "mommy"];
+        return PERSON_STYLES[item.person] ? [item.person] : ["rami"];
+      }
+
+      function buildDiagonalBackground(people) {
+        if (people.length === 2) {
+          const cA = PERSON_STYLES[people[0]].pastelHex;
+          const cB = PERSON_STYLES[people[1]].pastelHex;
           return (
-            '<div title="Everyone (Rami, Daddy, Mommy)" class="flex shrink-0 flex-col gap-1">' +
-            members
-              .map(
-                (m) =>
+            "background-image: repeating-linear-gradient(135deg, " +
+            cA +
+            " 0px, " +
+            cA +
+            " 34px, " +
+            cB +
+            " 34px, " +
+            cB +
+            " 68px);"
+          );
+        }
+        if (people.length >= 3) {
+          const cA = PERSON_STYLES[people[0]].pastelHex;
+          const cB = PERSON_STYLES[people[1]].pastelHex;
+          const cC = PERSON_STYLES[people[2]].pastelHex;
+          return (
+            "background-image: repeating-linear-gradient(135deg, " +
+            cA +
+            " 0px, " +
+            cA +
+            " 28px, " +
+            cB +
+            " 28px, " +
+            cB +
+            " 56px, " +
+            cC +
+            " 56px, " +
+            cC +
+            " 84px);"
+          );
+        }
+        return "";
+      }
+
+      function renderPersonBadges(people, muted) {
+        if (people.length > 1) {
+          const groupTitle = people.map((p) => PERSON_STYLES[p].label).join(", ");
+          return (
+            '<div title="' +
+            escapeHtml(groupTitle) +
+            '" class="flex shrink-0 flex-col gap-1">' +
+            people
+              .map((p) => {
+                const st = PERSON_STYLES[p];
+                const bg = muted ? "bg-slate-300 text-white" : st.badge;
+                return (
                   '<span title="' +
-                  m.label +
-                  '" class="inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white shadow-2xs ' +
-                  m.bg +
+                  st.label +
+                  '" class="inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold shadow-2xs ' +
+                  bg +
                   '">' +
-                  m.initial +
-                  "</span>",
-              )
+                  st.initial +
+                  "</span>"
+                );
+              })
               .join("") +
             "</div>"
           );
         }
-        const style = PERSON_STYLES[person] || PERSON_STYLES.rami;
-        const bg = muted ? "bg-slate-300" : style.badge;
+        const style = PERSON_STYLES[people[0]] || PERSON_STYLES.rami;
+        const bg = muted ? "bg-slate-300 text-white" : style.badge;
         return (
           '<span title="' +
           style.label +
-          '" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-2xs ' +
+          '" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold shadow-2xs ' +
           bg +
           '">' +
           style.initial +
@@ -531,7 +579,9 @@ export function renderCalendarHtml(
                 ? '<div class="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs font-medium text-slate-400">No scheduled activities</div>'
                 : day.items
                     .map((item) => {
-                      const style = PERSON_STYLES[item.person] || PERSON_STYLES.family;
+                      const people = resolveItemPeople(item);
+                      const isMulti = people.length > 1;
+                      const singleStyle = PERSON_STYLES[people[0]] || PERSON_STYLES.rami;
 
                       let primaryTime = "All day";
                       let shiftBadge = "";
@@ -575,34 +625,39 @@ export function renderCalendarHtml(
                             ? '<div class="mt-1 text-xs text-slate-400">' + escapeHtml(item.notes) + "</div>"
                             : "") +
                           "</div>" +
-                          renderPersonBadges(item.person, true) +
+                          renderPersonBadges(people, true) +
                           "</div>" +
                           "</div>"
                         );
                       }
 
-                      const isFamily = Boolean(style.isFamily);
-                      const cardFrameCls = isFamily
-                        ? "relative overflow-hidden rounded-xl border p-2.5 pl-3.5 shadow-2xs " + style.card
-                        : "rounded-xl border border-l-4 p-2.5 shadow-2xs " + style.card;
-                      const familyAccentBar = isFamily
+                      const cardFrameCls = isMulti
+                        ? "relative overflow-hidden rounded-xl border border-slate-200/90 p-2.5 pl-3.5 text-slate-900 shadow-2xs"
+                        : "rounded-xl border border-l-4 p-2.5 shadow-2xs " + singleStyle.card;
+                      const bgStyleAttr = isMulti
+                        ? ' style="' + buildDiagonalBackground(people) + '"'
+                        : "";
+                      const multiAccentBar = isMulti
                         ? '<div class="absolute inset-y-0 left-0 flex w-1 flex-col" aria-hidden="true">' +
-                          '<span class="flex-1 bg-sky-600"></span>' +
-                          '<span class="flex-1 bg-rose-600"></span>' +
-                          '<span class="flex-1 bg-orange-500"></span>' +
+                          people
+                            .map((p) => '<span class="flex-1 ' + PERSON_STYLES[p].barBg + '"></span>')
+                            .join("") +
                           "</div>"
                         : "";
+                      const timeTextCls = isMulti ? "text-slate-800" : singleStyle.timeText;
 
                       return (
                         '<div class="' +
                         cardFrameCls +
-                        '">' +
-                        familyAccentBar +
+                        '"' +
+                        bgStyleAttr +
+                        ">" +
+                        multiAccentBar +
                         '<div class="flex items-start justify-between gap-2">' +
                         '<div class="min-w-0 flex-1">' +
                         '<div class="flex flex-wrap items-center gap-1.5">' +
                         '<span class="text-xs font-extrabold ' +
-                        style.timeText +
+                        timeTextCls +
                         '">' +
                         escapeHtml(primaryTime) +
                         "</span>" +
@@ -622,7 +677,7 @@ export function renderCalendarHtml(
                           ? '<div class="mt-1 text-xs opacity-75">' + escapeHtml(item.notes) + "</div>"
                           : "") +
                         "</div>" +
-                        renderPersonBadges(item.person, false) +
+                        renderPersonBadges(people, false) +
                         "</div>" +
                         "</div>"
                       );
