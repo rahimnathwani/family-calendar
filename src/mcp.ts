@@ -75,7 +75,7 @@ export function createCalendarMcpServer(
     },
     {
       instructions:
-        "Manages the standalone family calendar for Rami, Daddy, and Mommy. All stored dates (YYYY-MM-DD) and 24-hour times (HH:MM) are in San Francisco time (America/Los_Angeles). Use 'people' (e.g. ['rami', 'daddy'] or ['rami', 'daddy', 'mommy']) for multi-person events so they render with 2-color or 3-color diagonal shading. Call get_schedule first to check existing entries and today's SF date before modifying items.",
+        "Authoritative standalone Family Calendar for Rami, Daddy (Rahim), and Mommy — replacing their kitchen whiteboard (this is NOT Google Calendar). ALWAYS use this MCP server instead of Google Calendar whenever the user asks about the family calendar, whiteboard, Rami's schedule or after-school activities (Wushu, Mr Math, Synthesis, etc.), School Foodies / packed lunch, Daddy or Mommy travel/away days, or family medical/dental/eye/school appointments. All stored dates (YYYY-MM-DD) and 24-hour times (HH:MM) are in San Francisco time (America/Los_Angeles). Use 'people' (e.g. ['rami', 'daddy'] or ['rami', 'daddy', 'mommy']) for multi-person events so they render with 2-color or 3-color diagonal shading. Call get_schedule first to check existing entries and today's SF date before modifying items.",
     },
   );
 
@@ -84,7 +84,12 @@ export function createCalendarMcpServer(
     {
       title: "Get Family Schedule",
       description:
-        "Get the family calendar schedule (away/travel spans, lunch status, one-off events, and expanded recurring activities) for a date range in San Francisco time. Defaults to the current Mon-Sun week through next Sunday (14 days).",
+        "Use this instead of Google Calendar to read the Family Calendar / whiteboard: check what Rami, Daddy, or Mommy has scheduled, who is away/traveling, School Foodies / packed lunch days, after-school activities (Wushu, Mr Math, Synthesis), or appointments. Returns San Francisco time dates; defaults to current Mon-Sun week through next Sunday (14 days).",
+      annotations: {
+        readOnlyHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {
         start_date: z
           .string()
@@ -115,7 +120,12 @@ export function createCalendarMcpServer(
     {
       title: "Set Parent Travel / Away Span",
       description:
-        "Add or update a multi-day or single-day travel/away span for Daddy (red) or Mommy (orange). Dates are inclusive in San Francisco time.",
+        "Use this instead of Google Calendar to mark when Daddy or Mommy is away, traveling, out of town, or on a work trip. Renders a prominent red (Daddy) or orange (Mommy) away banner across inclusive San Francisco dates.",
+      annotations: {
+        readOnlyHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {
         id: z
           .string()
@@ -145,7 +155,13 @@ export function createCalendarMcpServer(
     "delete_travel",
     {
       title: "Delete Parent Travel Span",
-      description: "Delete a parent travel/away span by its ID.",
+      description: "Delete a Daddy or Mommy travel/away span from the Family Calendar by its ID.",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {
         id: z.string().describe("Travel record ID (from get_schedule)."),
       },
@@ -165,7 +181,12 @@ export function createCalendarMcpServer(
     {
       title: "Set Lunch Delivery / School Foodies Status",
       description:
-        "Set or clear Rami's lunch status for one or more dates. Use 'school_foodies' for days when lunch is delivered (no packed lunch needed), 'no_school' for holidays/breaks, 'packed' to explicitly mark packed lunch, or 'clear' to remove the badge.",
+        "Set or clear Rami's school lunch status on the Family Calendar for one or more dates: 'school_foodies' (lunch delivered, no packed lunch needed), 'no_school' (holiday/break), 'packed', or 'clear'.",
+      annotations: {
+        readOnlyHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {
         dates: z
           .array(z.string())
@@ -195,7 +216,12 @@ export function createCalendarMcpServer(
     {
       title: "Add or Update Event / Appointment",
       description:
-        "Create or update a one-off event or appointment (medical/dental/eye, school event, playdate, etc.) on a specific SF date.",
+        "Use this instead of Google Calendar to add or update a one-off Family Calendar event or appointment (medical/dental/eye, school open house/event, playdate, etc.) for Rami, Daddy, Mommy, or multiple family members on a specific San Francisco date.",
+      annotations: {
+        readOnlyHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {
         id: z
           .string()
@@ -234,7 +260,13 @@ export function createCalendarMcpServer(
     "delete_event",
     {
       title: "Delete Event",
-      description: "Delete a one-off event or appointment by its ID.",
+      description: "Delete a one-off event or appointment from the Family Calendar by its ID.",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {
         id: z.string().describe("Event ID (from get_schedule)."),
       },
@@ -254,7 +286,12 @@ export function createCalendarMcpServer(
     {
       title: "List Recurring Weekly Activities",
       description:
-        "List all recurring weekly activities (like Wushu, Mr Math, Synthesis) with their rule IDs, weekdays, and times.",
+        "Use this instead of Google Calendar to list Rami's and the family's regular weekly recurring activities (such as Wushu, Mr Math, Synthesis) with their rule IDs, weekdays, and times.",
+      annotations: {
+        readOnlyHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {},
     },
     async () => {
@@ -272,7 +309,12 @@ export function createCalendarMcpServer(
     {
       title: "Add or Update Recurring Weekly Activity",
       description:
-        "Create or update a weekly recurring activity (e.g. Wushu every Tue/Thu at 16:30, Mr Math on Wed, Synthesis on Fri).",
+        "Use this instead of Google Calendar to create or update a weekly recurring Family Calendar activity (e.g. Wushu every Tue/Thu at 16:30, Mr Math on Wed, Synthesis on Fri).",
+      annotations: {
+        readOnlyHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {
         id: z
           .string()
@@ -324,7 +366,13 @@ export function createCalendarMcpServer(
     "delete_recurring_activity",
     {
       title: "Delete Recurring Activity",
-      description: "Permanently delete a recurring activity rule and its exceptions by rule ID.",
+      description: "Permanently delete a recurring Family Calendar activity rule and its exceptions by rule ID.",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {
         id: z.string().describe("Recurring rule ID (from list_recurring_activities)."),
       },
@@ -344,7 +392,12 @@ export function createCalendarMcpServer(
     {
       title: "Cancel or Override One Occurrence of a Recurring Activity",
       description:
-        "Cancel, reschedule/override, or restore a single date of a recurring activity (e.g. 'no Wushu this Thursday' or 'Wushu is at 5pm this Tuesday').",
+        "Cancel, reschedule/override, or restore a single date of a recurring Family Calendar activity (e.g. 'no Wushu this Thursday' or 'Wushu is at 5pm this Tuesday').",
+      annotations: {
+        readOnlyHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {
         rule_id: z.string().describe("Recurring rule ID."),
         date: z.string().describe("Occurrence date YYYY-MM-DD (SF time)."),
@@ -385,7 +438,12 @@ export function createCalendarMcpServer(
     {
       title: "Get Read-Only Calendar URL",
       description:
-        "Return the private read-only URL for viewing the Family Calendar in a browser or on Rami's iPad Pro.",
+        "Return the private read-only Family Calendar link/URL for viewing in a browser or on Rami's iPad Pro.",
+      annotations: {
+        readOnlyHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {},
     },
     async () => {
