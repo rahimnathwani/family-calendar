@@ -56,6 +56,7 @@ function errorResult(error: unknown) {
 export function createCalendarMcpServer(
   db: D1Database,
   actorLabel: string,
+  calendarUrl: string | null = null,
 ): McpServer {
   const server = new McpServer(
     {
@@ -367,6 +368,22 @@ export function createCalendarMcpServer(
     },
   );
 
+  server.registerTool(
+    "get_calendar_url",
+    {
+      title: "Get Read-Only Calendar URL",
+      description:
+        "Return the private read-only URL for viewing the Family Calendar in a browser or on Rami's iPad Pro.",
+      inputSchema: {},
+    },
+    async () => {
+      if (!calendarUrl) {
+        return errorResult("VIEW_TOKEN is not configured on this server.");
+      }
+      return jsonTextResult({ url: calendarUrl });
+    },
+  );
+
   return server;
 }
 
@@ -375,7 +392,11 @@ export async function handleMcpRequest(
   env: Env,
   actorLabel: string,
 ): Promise<Response> {
-  const server = createCalendarMcpServer(env.DB, actorLabel);
+  const origin = new URL(request.url).origin;
+  const calendarUrl = env.VIEW_TOKEN
+    ? `${origin}/v/${encodeURIComponent(env.VIEW_TOKEN)}`
+    : null;
+  const server = createCalendarMcpServer(env.DB, actorLabel, calendarUrl);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

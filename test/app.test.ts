@@ -120,8 +120,14 @@ describe("MCP Streamable HTTP server + D1 schedule engine", () => {
         "upsert_recurring_activity",
         "delete_recurring_activity",
         "set_recurring_exception",
+        "get_calendar_url",
       ]),
     );
+
+    const urlRes = await callMcpTool(env, "get_calendar_url", {});
+    expect(urlRes).toEqual({
+      url: "https://calendar.example.test/v/super-secret-family-token-123",
+    });
 
     // 1. Add Daddy & Mommy travel
     const daddyTravel = await callMcpTool(env, "set_travel", {
