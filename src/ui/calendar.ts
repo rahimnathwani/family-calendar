@@ -69,7 +69,7 @@ export function renderCalendarHtml(
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-900 selection:bg-sky-200">
   <!-- Tailwind safelist for person & state styling rendered in client script -->
-  <div class="hidden bg-sky-50 border-sky-200 border-l-sky-600 text-sky-950 text-sky-700 bg-sky-600 bg-rose-50 border-rose-200 border-l-rose-600 text-rose-950 text-rose-700 bg-rose-600 bg-amber-50 border-amber-300 border-l-orange-500 text-orange-950 text-orange-700 bg-orange-500 bg-emerald-50 border-emerald-300 text-emerald-900 bg-violet-50 border-violet-200 text-violet-900 bg-slate-50 bg-slate-50/80 border-slate-200 border-slate-300 text-slate-900 text-slate-700 text-slate-500 ring-2 ring-sky-500 bg-sky-50/40 bg-amber-400 text-amber-950 border-amber-500 ring-amber-400 relative overflow-hidden pl-3.5 w-1 flex-col gap-1 flex-1 h-5 w-5 text-[10px] inset-y-0 left-0"></div>
+  <div class="hidden bg-sky-50 border-sky-200 border-l-sky-600 text-sky-950 text-sky-700 bg-sky-600 bg-rose-50 border-rose-200 border-l-rose-600 text-rose-950 text-rose-700 bg-rose-600 bg-amber-50 border-amber-300 border-l-orange-500 text-orange-950 text-orange-700 bg-orange-500 bg-emerald-50 border-emerald-300 text-emerald-900 bg-violet-50 border-violet-200 text-violet-900 bg-slate-50 bg-slate-50/80 border-slate-200 border-slate-300 border-slate-900 bg-slate-900 text-slate-900 text-slate-700 text-slate-500 ring-2 ring-slate-900 shadow-md bg-amber-400 text-amber-950 border-amber-500 ring-amber-400 relative overflow-hidden pl-3.5 w-1 flex-col gap-1 flex-1 h-5 w-5 text-[10px] inset-y-0 left-0"></div>
 
   <div class="mx-auto max-w-[1600px] px-3 py-3 sm:px-5 sm:py-4">
     <!-- Top Header -->
@@ -440,7 +440,7 @@ export function renderCalendarHtml(
         const nextMonday = addDaysStr(thisMonday, 7);
         const btnThis = document.getElementById("btn-this-week");
         const btnNext = document.getElementById("btn-next-week");
-        const activeCls = "rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-sky-700 shadow-xs sm:text-sm";
+        const activeCls = "rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-xs sm:text-sm";
         const idleCls = "rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-white/70 sm:text-sm";
         btnThis.className = currentWeekStart === thisMonday ? activeCls : idleCls;
         btnNext.className = currentWeekStart === nextMonday ? activeCls : idleCls;
@@ -470,11 +470,11 @@ export function renderCalendarHtml(
             const monthShort = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" }).format(dt);
 
             const colRing = day.isToday
-              ? "ring-2 ring-sky-500 bg-sky-50/40 border-sky-300"
+              ? "ring-2 ring-slate-900 bg-white border-slate-900 shadow-md"
               : "border-slate-200 bg-white";
 
             const dayNumCircle = day.isToday
-              ? "inline-flex h-8 w-8 items-center justify-center rounded-full bg-sky-600 text-base font-extrabold text-white shadow-xs"
+              ? "inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-base font-extrabold text-white shadow-xs"
               : "inline-flex h-8 w-8 items-center justify-center rounded-full text-base font-extrabold text-slate-800";
 
             const awayHtml = day.away
@@ -636,10 +636,10 @@ export function renderCalendarHtml(
               '<div class="flex items-center justify-between border-b border-slate-100 pb-2">' +
               "<div>" +
               '<div class="text-xs font-bold uppercase tracking-wider ' +
-              (day.isToday ? "text-sky-700" : "text-slate-500") +
+              (day.isToday ? "text-slate-900" : "text-slate-500") +
               '">' +
               weekdayName +
-              (day.isToday ? ' <span class="ml-1 rounded-full bg-sky-600 px-1.5 py-0.5 text-[10px] text-white">TODAY</span>' : "") +
+              (day.isToday ? ' <span class="ml-1 rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] text-white">TODAY</span>' : "") +
               "</div>" +
               '<div class="text-xs font-medium text-slate-400">' +
               monthShort +
