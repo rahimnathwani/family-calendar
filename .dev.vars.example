@@ -1,0 +1,17 @@
+# Copy to .dev.vars for local `npm run dev` testing.
+# Never commit .dev.vars!
+
+# Long random token for Rami's read-only calendar URL: /v/<VIEW_TOKEN>
+# Generate with: openssl rand -hex 24
+VIEW_TOKEN=dev-local-calendar-token
+
+# Google Cloud OAuth 2.0 Web Application credentials
+GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-google-client-secret
+
+# Comma-separated Google emails allowed to connect via Claude.ai MCP
+ALLOWED_EMAILS=daddy@gmail.com,mommy@gmail.com
+
+# Optional: map each parent's email to "Daddy" / "Mommy" in the "Updated by" indicator
+DADDY_EMAIL=daddy@gmail.com
+MOMMY_EMAIL=mommy@gmail.com

@@ -1,0 +1,398 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { z } from "zod";
+import { getMondayOfWeek, getTodayInTz, HOME_TIMEZONE } from "./dates";
+import {
+  deleteEvent,
+  deleteRecurringRule,
+  deleteTravel,
+  getDefaultTwoWeekRange,
+  getScheduleRange,
+  listRecurringRules,
+  setLunch,
+  setRecurringException,
+  setTravel,
+  upsertEvent,
+  upsertRecurringRule,
+} from "./db";
+import type { Env } from "./types";
+
+const personSchema = z
+  .enum(["rami", "daddy", "mommy", "family"])
+  .describe("Who this is for: 'rami' (blue), 'daddy' (red), 'mommy' (orange), or 'family'.");
+
+const parentSchema = z
+  .enum(["daddy", "mommy"])
+  .describe("Which parent is traveling: 'daddy' or 'mommy'.");
+
+const categorySchema = z
+  .enum(["activity", "medical", "school", "other"])
+  .describe("Event category: 'activity' (after-school), 'medical' (doctor/dental/eye), 'school', or 'other'.");
+
+function jsonTextResult(payload: unknown) {
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: JSON.stringify(payload, null, 2),
+      },
+    ],
+  };
+}
+
+function errorResult(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  return {
+    isError: true,
+    content: [
+      {
+        type: "text" as const,
+        text: `Error: ${message}`,
+      },
+    ],
+  };
+}
+
+export function createCalendarMcpServer(
+  db: D1Database,
+  actorLabel: string,
+): McpServer {
+  const server = new McpServer(
+    {
+      name: "family-calendar",
+      version: "1.0.0",
+    },
+    {
+      instructions:
+        "Manages the standalone family calendar for Rami, Daddy, and Mommy. All stored dates (YYYY-MM-DD) and 24-hour times (HH:MM) are in San Francisco time (America/Los_Angeles). Call get_schedule first to check existing entries and today's SF date before modifying items.",
+    },
+  );
+
+  server.registerTool(
+    "get_schedule",
+    {
+      title: "Get Family Schedule",
+      description:
+        "Get the family calendar schedule (away/travel spans, lunch status, one-off events, and expanded recurring activities) for a date range in San Francisco time. Defaults to the current Mon-Sun week through next Sunday (14 days).",
+      inputSchema: {
+        start_date: z
+          .string()
+          .optional()
+          .describe("Start date YYYY-MM-DD (SF time). Defaults to current week's Monday."),
+        end_date: z
+          .string()
+          .optional()
+          .describe("End date YYYY-MM-DD (SF time). Defaults to next week's Sunday."),
+      },
+    },
+    async ({ start_date, end_date }) => {
+      try {
+        const defaults = getDefaultTwoWeekRange();
+        const todaySf = getTodayInTz(HOME_TIMEZONE);
+        const start = start_date ?? getMondayOfWeek(todaySf);
+        const end = end_date ?? defaults.endDate;
+        const schedule = await getScheduleRange(db, start, end);
+        return jsonTextResult(schedule);
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "set_travel",
+    {
+      title: "Set Parent Travel / Away Span",
+      description:
+        "Add or update a multi-day or single-day travel/away span for Daddy (red) or Mommy (orange). Dates are inclusive in San Francisco time.",
+      inputSchema: {
+        id: z
+          .string()
+          .optional()
+          .describe("Existing travel ID to update. Omit to create a new travel span."),
+        person: parentSchema,
+        start_date: z.string().describe("First day away (YYYY-MM-DD, SF time)."),
+        end_date: z.string().describe("Last day away (YYYY-MM-DD, SF time, inclusive)."),
+        label: z
+          .string()
+          .optional()
+          .describe("Short destination or context, e.g. 'NYC', 'London', or 'Late flight'."),
+        notes: z.string().optional().describe("Optional extra note."),
+      },
+    },
+    async (args) => {
+      try {
+        const record = await setTravel(db, args, actorLabel);
+        return jsonTextResult({ ok: true, travel: record });
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "delete_travel",
+    {
+      title: "Delete Parent Travel Span",
+      description: "Delete a parent travel/away span by its ID.",
+      inputSchema: {
+        id: z.string().describe("Travel record ID (from get_schedule)."),
+      },
+    },
+    async ({ id }) => {
+      try {
+        const deleted = await deleteTravel(db, id, actorLabel);
+        return jsonTextResult({ ok: deleted, id });
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "set_lunch",
+    {
+      title: "Set Lunch Delivery / School Foodies Status",
+      description:
+        "Set or clear Rami's lunch status for one or more dates. Use 'school_foodies' for days when lunch is delivered (no packed lunch needed), 'no_school' for holidays/breaks, 'packed' to explicitly mark packed lunch, or 'clear' to remove the badge.",
+      inputSchema: {
+        dates: z
+          .array(z.string())
+          .min(1)
+          .describe("List of YYYY-MM-DD dates to update."),
+        status: z
+          .enum(["school_foodies", "packed", "no_school", "clear"])
+          .describe("'school_foodies' = No packed lunch (School Foodies), 'no_school' = No school, 'packed' = Packed lunch, 'clear' = remove."),
+        note: z
+          .string()
+          .optional()
+          .describe("Optional short note, e.g. 'Pizza day' or 'Teacher work day'."),
+      },
+    },
+    async (args) => {
+      try {
+        const records = await setLunch(db, args, actorLabel);
+        return jsonTextResult({ ok: true, updated: records });
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "upsert_event",
+    {
+      title: "Add or Update Event / Appointment",
+      description:
+        "Create or update a one-off event or appointment (medical/dental/eye, school event, playdate, etc.) on a specific SF date.",
+      inputSchema: {
+        id: z
+          .string()
+          .optional()
+          .describe("Existing event ID to update. Omit to create a new event."),
+        title: z.string().describe("Clear, kid-friendly title, e.g. 'Dentist Checkup' or 'Eye Exam'."),
+        person: personSchema,
+        date: z.string().describe("Date in YYYY-MM-DD (SF time)."),
+        start_time: z
+          .string()
+          .nullable()
+          .optional()
+          .describe("24-hour HH:MM start time in SF time (e.g. '15:30'). Omit/null for all-day."),
+        end_time: z
+          .string()
+          .nullable()
+          .optional()
+          .describe("24-hour HH:MM end time in SF time (e.g. '16:15')."),
+        category: categorySchema.optional(),
+        location: z.string().optional().describe("Optional location."),
+        notes: z.string().optional().describe("Optional helpful note."),
+      },
+    },
+    async (args) => {
+      try {
+        const record = await upsertEvent(db, args, actorLabel);
+        return jsonTextResult({ ok: true, event: record });
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "delete_event",
+    {
+      title: "Delete Event",
+      description: "Delete a one-off event or appointment by its ID.",
+      inputSchema: {
+        id: z.string().describe("Event ID (from get_schedule)."),
+      },
+    },
+    async ({ id }) => {
+      try {
+        const deleted = await deleteEvent(db, id, actorLabel);
+        return jsonTextResult({ ok: deleted, id });
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "list_recurring_activities",
+    {
+      title: "List Recurring Weekly Activities",
+      description:
+        "List all recurring weekly activities (like Wushu, Mr Math, Synthesis) with their rule IDs, weekdays, and times.",
+      inputSchema: {},
+    },
+    async () => {
+      try {
+        const rules = await listRecurringRules(db);
+        return jsonTextResult({ rules });
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "upsert_recurring_activity",
+    {
+      title: "Add or Update Recurring Weekly Activity",
+      description:
+        "Create or update a weekly recurring activity (e.g. Wushu every Tue/Thu at 16:30, Mr Math on Wed, Synthesis on Fri).",
+      inputSchema: {
+        id: z
+          .string()
+          .optional()
+          .describe("Existing recurring rule ID to update. Omit to create a new rule."),
+        title: z.string().describe("Activity title, e.g. 'Wushu', 'Mr Math', 'Synthesis'."),
+        person: personSchema,
+        days_of_week: z
+          .array(z.union([z.number().int().min(1).max(7), z.string()]))
+          .min(1)
+          .describe("Weekdays: ISO numbers 1=Mon..7=Sun or names like ['tue', 'thu']."),
+        start_time: z.string().describe("24-hour HH:MM start time in SF time (e.g. '16:30')."),
+        end_time: z
+          .string()
+          .nullable()
+          .optional()
+          .describe("24-hour HH:MM end time in SF time (e.g. '17:30')."),
+        category: categorySchema.optional(),
+        location: z.string().optional().describe("Optional location."),
+        notes: z.string().optional().describe("Optional reminder note."),
+        start_date: z
+          .string()
+          .nullable()
+          .optional()
+          .describe("Optional first active date YYYY-MM-DD."),
+        end_date: z
+          .string()
+          .nullable()
+          .optional()
+          .describe("Optional last active date YYYY-MM-DD."),
+        active: z
+          .boolean()
+          .optional()
+          .describe("Set false to pause without deleting. Defaults to true."),
+      },
+    },
+    async (args) => {
+      try {
+        const rule = await upsertRecurringRule(db, args, actorLabel);
+        return jsonTextResult({ ok: true, rule });
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "delete_recurring_activity",
+    {
+      title: "Delete Recurring Activity",
+      description: "Permanently delete a recurring activity rule and its exceptions by rule ID.",
+      inputSchema: {
+        id: z.string().describe("Recurring rule ID (from list_recurring_activities)."),
+      },
+    },
+    async ({ id }) => {
+      try {
+        const deleted = await deleteRecurringRule(db, id, actorLabel);
+        return jsonTextResult({ ok: deleted, id });
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "set_recurring_exception",
+    {
+      title: "Cancel or Override One Occurrence of a Recurring Activity",
+      description:
+        "Cancel, reschedule/override, or restore a single date of a recurring activity (e.g. 'no Wushu this Thursday' or 'Wushu is at 5pm this Tuesday').",
+      inputSchema: {
+        rule_id: z.string().describe("Recurring rule ID."),
+        date: z.string().describe("Occurrence date YYYY-MM-DD (SF time)."),
+        action: z
+          .enum(["cancel", "override", "restore"])
+          .describe("'cancel' cancels that day, 'override' changes time/title/location for that day, 'restore' removes the exception."),
+        show_canceled: z
+          .boolean()
+          .optional()
+          .describe("When action='cancel', whether to show a muted 'Canceled' card on the board (default true so Rami knows it wasn't forgotten)."),
+        override_title: z.string().nullable().optional(),
+        override_start_time: z
+          .string()
+          .nullable()
+          .optional()
+          .describe("24-hour HH:MM in SF time."),
+        override_end_time: z
+          .string()
+          .nullable()
+          .optional()
+          .describe("24-hour HH:MM in SF time."),
+        override_location: z.string().nullable().optional(),
+        override_notes: z.string().nullable().optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const result = await setRecurringException(db, args, actorLabel);
+        return jsonTextResult({ ok: true, exception: result });
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  return server;
+}
+
+export async function handleMcpRequest(
+  request: Request,
+  env: Env,
+  actorLabel: string,
+): Promise<Response> {
+  const server = createCalendarMcpServer(env.DB, actorLabel);
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  });
+
+  try {
+    await server.connect(transport);
+    const response = await transport.handleRequest(request);
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!contentType.includes("text/event-stream")) {
+      await transport.close();
+      await server.close();
+    }
+    return response;
+  } catch (err) {
+    await transport.close().catch(() => {});
+    await server.close().catch(() => {});
+    throw err;
+  }
+}

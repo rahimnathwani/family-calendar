@@ -1,0 +1,682 @@
+import { SUPPORTED_TIMEZONES } from "../dates";
+import type { WeekScheduleResponse } from "../types";
+
+export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="28" fill="#0284c7"/>
+  <rect x="16" y="24" width="96" height="88" rx="18" fill="#ffffff"/>
+  <path d="M16 42a18 18 0 0 1 18-18h60a18 18 0 0 1 18 18v12H16V42z" fill="#0369a1"/>
+  <rect x="38" y="14" width="10" height="20" rx="5" fill="#e0f2fe"/>
+  <rect x="80" y="14" width="10" height="20" rx="5" fill="#e0f2fe"/>
+  <circle cx="40" cy="74" r="10" fill="#0284c7"/>
+  <circle cx="64" cy="74" r="10" fill="#e11d48"/>
+  <circle cx="88" cy="74" r="10" fill="#f97316"/>
+  <rect x="30" y="92" width="68" height="10" rx="5" fill="#e2e8f0"/>
+</svg>`;
+
+export function renderManifestJson(viewToken: string): string {
+  const encodedToken = encodeURIComponent(viewToken);
+  return JSON.stringify(
+    {
+      name: "Family Calendar",
+      short_name: "Family Cal",
+      description: "At-a-glance family calendar for Rami, Daddy, and Mommy",
+      start_url: `/v/${encodedToken}`,
+      scope: `/v/${encodedToken}`,
+      display: "standalone",
+      background_color: "#f8fafc",
+      theme_color: "#ffffff",
+      icons: [
+        {
+          src: "/icon.svg",
+          sizes: "any",
+          type: "image/svg+xml",
+          purpose: "any maskable",
+        },
+      ],
+    },
+    null,
+    2,
+  );
+}
+
+export function renderCalendarHtml(
+  initialData: WeekScheduleResponse,
+  viewToken: string,
+): string {
+  const encodedToken = encodeURIComponent(viewToken);
+  const safeDataJson = JSON.stringify(initialData).replace(/</g, "\\u003c");
+  const safeTzJson = JSON.stringify(SUPPORTED_TIMEZONES).replace(/</g, "\\u003c");
+
+  const tzOptionsHtml = SUPPORTED_TIMEZONES.map(
+    (tz) => `<option value="${tz.id}">${tz.label}</option>`,
+  ).join("");
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Family Cal" />
+  <title>Family Calendar</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="manifest" href="/v/${encodedToken}/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 selection:bg-sky-200">
+  <!-- Tailwind safelist for person & state styling rendered in client script -->
+  <div class="hidden bg-sky-50 border-sky-200 border-l-sky-600 text-sky-950 text-sky-700 bg-sky-600 bg-rose-50 border-rose-200 border-l-rose-600 text-rose-950 text-rose-700 bg-rose-600 bg-amber-50 border-amber-300 border-l-orange-500 text-orange-950 text-orange-700 bg-orange-500 bg-indigo-50 border-indigo-200 border-l-indigo-500 text-indigo-950 text-indigo-700 bg-indigo-500 bg-emerald-50 border-emerald-300 text-emerald-900 bg-violet-50 border-violet-200 text-violet-900 bg-slate-50 border-slate-300 text-slate-500 ring-2 ring-sky-500 bg-sky-50/40 bg-amber-400 text-amber-950 border-amber-500 ring-amber-400"></div>
+
+  <div class="mx-auto max-w-[1600px] px-3 py-3 sm:px-5 sm:py-4">
+    <!-- Top Header -->
+    <header class="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand + Week Range -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2.5">
+            <img src="/icon.svg" alt="" class="h-9 w-9 rounded-xl shadow-xs" />
+            <div>
+              <h1 class="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">Family Calendar</h1>
+              <p id="week-range-label" class="text-xs font-medium text-slate-500 sm:text-sm"></p>
+            </div>
+          </div>
+
+          <!-- Navigation Controls -->
+          <div class="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
+            <button id="btn-prev" type="button" aria-label="Previous week"
+              class="rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-white hover:shadow-xs active:scale-95">
+              &lsaquo;
+            </button>
+            <button id="btn-this-week" type="button"
+              class="rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm">
+              This Week
+            </button>
+            <button id="btn-next-week" type="button"
+              class="rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm">
+              Next Week
+            </button>
+            <button id="btn-next" type="button" aria-label="Next week"
+              class="rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-white hover:shadow-xs active:scale-95">
+              &rsaquo;
+            </button>
+          </div>
+        </div>
+
+        <!-- Legend + Timezone Dropdown + Sync Info -->
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <!-- Person Color Legend -->
+          <div class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold">
+            <span class="inline-flex items-center gap-1.5 text-sky-900">
+              <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">R</span>
+              Rami
+            </span>
+            <span class="text-slate-300">&middot;</span>
+            <span class="inline-flex items-center gap-1.5 text-rose-900">
+              <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-[11px] font-bold text-white">D</span>
+              Daddy
+            </span>
+            <span class="text-slate-300">&middot;</span>
+            <span class="inline-flex items-center gap-1.5 text-orange-900">
+              <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-[11px] font-bold text-white">M</span>
+              Mommy
+            </span>
+          </div>
+
+          <!-- Timezone Selector -->
+          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+            <span class="sr-only">Viewing timezone</span>
+            <select id="tz-select" aria-label="Viewing timezone"
+              class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-200 sm:text-sm">
+              ${tzOptionsHtml}
+            </select>
+          </label>
+
+          <!-- Updated indicator -->
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <span id="live-clock" class="font-semibold text-slate-700"></span>
+            <span class="text-slate-300">&middot;</span>
+            <span id="updated-label">Synced</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Prominent Non-San Francisco Timezone Warning Banner -->
+    <div id="tz-warning-banner" class="mt-3 hidden rounded-2xl border-2 border-amber-500 bg-amber-300 px-4 py-3 text-amber-950 shadow-md">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-950 text-sm font-black text-amber-300">!</span>
+          <div>
+            <div id="tz-banner-title" class="text-sm font-extrabold uppercase tracking-wide sm:text-base"></div>
+            <div id="tz-banner-detail" class="text-xs font-semibold text-amber-900 sm:text-sm"></div>
+          </div>
+        </div>
+        <button id="btn-reset-sf" type="button"
+          class="rounded-xl bg-amber-950 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-900 active:scale-95 sm:text-sm">
+          Switch back to San Francisco
+        </button>
+      </div>
+    </div>
+
+    <!-- 7-Day Mon-Sun Board -->
+    <main id="calendar-grid" class="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-7"></main>
+
+    <!-- Quiet Footer -->
+    <footer class="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-400">
+      <span>Week starts Monday &middot; Home timezone: San Francisco (PT)</span>
+      <span id="footer-sync-status">Auto-refreshes every 2 minutes</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const VIEW_TOKEN = ${JSON.stringify(encodedToken)};
+      const HOME_TZ = "America/Los_Angeles";
+      const TZ_STORAGE_KEY = "family_cal_timezone_v1";
+      const TIMEZONES = ${safeTzJson};
+      let scheduleData = ${safeDataJson};
+      let currentWeekStart = scheduleData.meta.weekStart;
+      let selectedTz = HOME_TZ;
+
+      try {
+        const saved = localStorage.getItem(TZ_STORAGE_KEY);
+        if (saved && TIMEZONES.some((t) => t.id === saved)) {
+          selectedTz = saved;
+        }
+      } catch (_) {}
+
+      const tzSelect = document.getElementById("tz-select");
+      tzSelect.value = selectedTz;
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function addDaysStr(dateStr, days) {
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d + days));
+        return (
+          dt.getUTCFullYear() +
+          "-" +
+          String(dt.getUTCMonth() + 1).padStart(2, "0") +
+          "-" +
+          String(dt.getUTCDate()).padStart(2, "0")
+        );
+      }
+
+      function getMondayOfWeek(dateStr) {
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+        const iso = dow === 0 ? 7 : dow;
+        return addDaysStr(dateStr, -(iso - 1));
+      }
+
+      function getDatePartsInTz(utcMs, tz) {
+        const fmt = new Intl.DateTimeFormat("en-US", {
+          timeZone: tz,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        });
+        const map = {};
+        for (const p of fmt.formatToParts(new Date(utcMs))) {
+          if (p.type !== "literal") map[p.type] = p.value;
+        }
+        let hour = Number(map.hour);
+        if (hour === 24) hour = 0;
+        return {
+          year: Number(map.year),
+          month: Number(map.month),
+          day: Number(map.day),
+          hour,
+          minute: Number(map.minute),
+          second: Number(map.second),
+        };
+      }
+
+      function sfLocalToUtcMs(dateStr, timeStr) {
+        const [year, month, day] = dateStr.split("-").map(Number);
+        const [hour, minute] = timeStr.split(":").map(Number);
+        const targetAsUtc = Date.UTC(year, month - 1, day, hour, minute, 0);
+        let guess = targetAsUtc;
+        for (let i = 0; i < 3; i++) {
+          const p = getDatePartsInTz(guess, HOME_TZ);
+          const renderedAsUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+          const diff = targetAsUtc - renderedAsUtc;
+          guess += diff;
+          if (diff === 0) break;
+        }
+        return guess;
+      }
+
+      function formatClock(hour, minute) {
+        const period = hour >= 12 ? "PM" : "AM";
+        const h12 = hour % 12 === 0 ? 12 : hour % 12;
+        return h12 + ":" + String(minute).padStart(2, "0") + " " + period;
+      }
+
+      function convertSfTime(dateStr, timeStr, targetTz) {
+        const [sfH, sfM] = timeStr.split(":").map(Number);
+        const sfTime = formatClock(sfH, sfM);
+        if (targetTz === HOME_TZ) {
+          return { displayTime: sfTime, dayOffset: 0, targetDateLabel: "", sfTime };
+        }
+        const utcMs = sfLocalToUtcMs(dateStr, timeStr);
+        const p = getDatePartsInTz(utcMs, targetTz);
+        const [sy, sm, sd] = dateStr.split("-").map(Number);
+        const sfMidnight = Date.UTC(sy, sm - 1, sd);
+        const targetMidnight = Date.UTC(p.year, p.month - 1, p.day);
+        const dayOffset = Math.round((targetMidnight - sfMidnight) / 86400000);
+        const targetDateLabel = new Intl.DateTimeFormat("en-US", {
+          timeZone: "UTC",
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+        }).format(new Date(targetMidnight));
+        return {
+          displayTime: formatClock(p.hour, p.minute),
+          dayOffset,
+          targetDateLabel,
+          sfTime,
+        };
+      }
+
+      function formatNowInTz(tz) {
+        const now = new Date();
+        const formatted = new Intl.DateTimeFormat("en-US", {
+          timeZone: tz,
+          weekday: "short",
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+        }).format(now);
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: tz,
+          timeZoneName: "short",
+        }).formatToParts(now);
+        const abbrev = (parts.find((p) => p.type === "timeZoneName") || {}).value || "";
+        return { formatted, abbrev };
+      }
+
+      function formatRelativeUpdated(isoStr, by) {
+        if (!isoStr) return "Ready";
+        const diffSec = Math.max(0, Math.floor((Date.now() - Date.parse(isoStr)) / 1000));
+        let ago = "just now";
+        if (diffSec >= 86400) ago = Math.floor(diffSec / 86400) + "d ago";
+        else if (diffSec >= 3600) ago = Math.floor(diffSec / 3600) + "h ago";
+        else if (diffSec >= 60) ago = Math.floor(diffSec / 60) + "m ago";
+        return by ? "Updated " + ago + " by " + by : "Updated " + ago;
+      }
+
+      function formatWeekRangeLabel(startStr, endStr) {
+        const [sy, sm, sd] = startStr.split("-").map(Number);
+        const [ey, em, ed] = endStr.split("-").map(Number);
+        const s = new Date(Date.UTC(sy, sm - 1, sd));
+        const e = new Date(Date.UTC(ey, em - 1, ed));
+        const sameMonth = sy === ey && sm === em;
+        const sFmt = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(s);
+        const eFmt = new Intl.DateTimeFormat("en-US", {
+          timeZone: "UTC",
+          month: sameMonth ? undefined : "short",
+          day: "numeric",
+          year: "numeric",
+        }).format(e);
+        return sFmt + " – " + eFmt;
+      }
+
+      const PERSON_STYLES = {
+        rami: {
+          label: "Rami",
+          initial: "R",
+          card: "bg-sky-50 border-sky-200 border-l-sky-600 text-sky-950",
+          timeText: "text-sky-700",
+          badge: "bg-sky-600 text-white",
+        },
+        daddy: {
+          label: "Daddy",
+          initial: "D",
+          card: "bg-rose-50 border-rose-200 border-l-rose-600 text-rose-950",
+          timeText: "text-rose-700",
+          badge: "bg-rose-600 text-white",
+        },
+        mommy: {
+          label: "Mommy",
+          initial: "M",
+          card: "bg-amber-50 border-amber-300 border-l-orange-500 text-orange-950",
+          timeText: "text-orange-700",
+          badge: "bg-orange-500 text-white",
+        },
+        family: {
+          label: "Family",
+          initial: "F",
+          card: "bg-indigo-50 border-indigo-200 border-l-indigo-500 text-indigo-950",
+          timeText: "text-indigo-700",
+          badge: "bg-indigo-500 text-white",
+        },
+      };
+
+      function categoryIcon(cat) {
+        if (cat === "medical") return "🩺 ";
+        if (cat === "school") return "🎒 ";
+        return "";
+      }
+
+      function renderTimezoneState() {
+        const isNonSf = selectedTz !== HOME_TZ;
+        const banner = document.getElementById("tz-warning-banner");
+        const tzInfo = TIMEZONES.find((t) => t.id === selectedTz) || TIMEZONES[0];
+        const activeNow = formatNowInTz(selectedTz);
+        const sfNow = formatNowInTz(HOME_TZ);
+
+        document.getElementById("live-clock").textContent =
+          activeNow.formatted + " " + activeNow.abbrev;
+
+        if (isNonSf) {
+          tzSelect.className =
+            "rounded-xl border-2 border-amber-500 bg-amber-300 px-3 py-1.5 text-xs font-extrabold text-amber-950 shadow-sm outline-none transition focus:ring-2 focus:ring-amber-400 sm:text-sm";
+          banner.classList.remove("hidden");
+          document.getElementById("tz-banner-title").textContent =
+            "Viewing in " + tzInfo.cityName + " time (" + activeNow.abbrev + ") — Not San Francisco";
+          document.getElementById("tz-banner-detail").textContent =
+            "Now " + activeNow.formatted + " in " + tzInfo.cityName + " (" + sfNow.formatted + " " + sfNow.abbrev + " in San Francisco). Columns stay on SF days with times converted.";
+        } else {
+          tzSelect.className =
+            "rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-200 sm:text-sm";
+          banner.classList.add("hidden");
+        }
+      }
+
+      function renderNavButtons() {
+        const thisMonday = getMondayOfWeek(scheduleData.meta.todaySf);
+        const nextMonday = addDaysStr(thisMonday, 7);
+        const btnThis = document.getElementById("btn-this-week");
+        const btnNext = document.getElementById("btn-next-week");
+        const activeCls = "rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-sky-700 shadow-xs sm:text-sm";
+        const idleCls = "rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-white/70 sm:text-sm";
+        btnThis.className = currentWeekStart === thisMonday ? activeCls : idleCls;
+        btnNext.className = currentWeekStart === nextMonday ? activeCls : idleCls;
+      }
+
+      function renderBoard() {
+        renderTimezoneState();
+        renderNavButtons();
+
+        document.getElementById("week-range-label").textContent = formatWeekRangeLabel(
+          scheduleData.meta.weekStart,
+          scheduleData.meta.weekEnd,
+        );
+        document.getElementById("updated-label").textContent = formatRelativeUpdated(
+          scheduleData.meta.lastUpdatedAt,
+          scheduleData.meta.lastUpdatedBy,
+        );
+
+        const isNonSf = selectedTz !== HOME_TZ;
+        const grid = document.getElementById("calendar-grid");
+
+        grid.innerHTML = scheduleData.days
+          .map((day) => {
+            const [y, m, d] = day.date.split("-").map(Number);
+            const dt = new Date(Date.UTC(y, m - 1, d));
+            const weekdayName = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short" }).format(dt);
+            const monthShort = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" }).format(dt);
+
+            const colRing = day.isToday
+              ? "ring-2 ring-sky-500 bg-sky-50/40 border-sky-300"
+              : "border-slate-200 bg-white";
+
+            const dayNumCircle = day.isToday
+              ? "inline-flex h-8 w-8 items-center justify-center rounded-full bg-sky-600 text-base font-extrabold text-white shadow-xs"
+              : "inline-flex h-8 w-8 items-center justify-center rounded-full text-base font-extrabold text-slate-800";
+
+            const awayHtml = day.away
+              .map((t) => {
+                const isDaddy = t.person === "daddy";
+                const pillCls = isDaddy
+                  ? "bg-rose-600 text-white"
+                  : "bg-orange-500 text-white";
+                const who = isDaddy ? "Daddy away" : "Mommy away";
+                const label = t.label ? " · " + escapeHtml(t.label) : "";
+                const titleAttr = t.notes ? ' title="' + escapeHtml(t.notes) + '"' : "";
+                return (
+                  '<div class="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow-xs ' +
+                  pillCls +
+                  '"' +
+                  titleAttr +
+                  '>' +
+                  '<span aria-hidden="true">✈</span>' +
+                  '<span class="truncate">' +
+                  who +
+                  label +
+                  "</span>" +
+                  "</div>"
+                );
+              })
+              .join("");
+
+            let lunchHtml = "";
+            if (day.lunch) {
+              const notePart = day.lunch.note ? " · " + escapeHtml(day.lunch.note) : "";
+              if (day.lunch.status === "school_foodies") {
+                lunchHtml =
+                  '<div class="rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900">' +
+                  "🍱 No packed lunch · School Foodies" +
+                  notePart +
+                  "</div>";
+              } else if (day.lunch.status === "no_school") {
+                lunchHtml =
+                  '<div class="rounded-xl border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-bold text-violet-900">' +
+                  "🏫 No school" +
+                  notePart +
+                  "</div>";
+              } else if (day.lunch.status === "packed") {
+                lunchHtml =
+                  '<div class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700">' +
+                  "🥪 Packed lunch" +
+                  notePart +
+                  "</div>";
+              }
+            }
+
+            const itemsHtml =
+              day.items.length === 0
+                ? '<div class="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs font-medium text-slate-400">No scheduled activities</div>'
+                : day.items
+                    .map((item) => {
+                      const style = PERSON_STYLES[item.person] || PERSON_STYLES.family;
+
+                      let primaryTime = "All day";
+                      let shiftBadge = "";
+                      let sfHint = "";
+
+                      if (item.start_time) {
+                        const startConv = convertSfTime(day.date, item.start_time, selectedTz);
+                        if (item.end_time) {
+                          const endConv = convertSfTime(day.date, item.end_time, selectedTz);
+                          primaryTime = startConv.displayTime + " – " + endConv.displayTime;
+                          sfHint = "SF: " + startConv.sfTime + " – " + endConv.sfTime;
+                        } else {
+                          primaryTime = startConv.displayTime;
+                          sfHint = "SF: " + startConv.sfTime;
+                        }
+                        if (isNonSf && startConv.dayOffset !== 0) {
+                          const sign = startConv.dayOffset > 0 ? "+" : "";
+                          shiftBadge =
+                            '<span class="rounded-md bg-amber-300 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">' +
+                            sign +
+                            startConv.dayOffset +
+                            " day (" +
+                            escapeHtml(startConv.targetDateLabel) +
+                            ")</span>";
+                        }
+                      }
+
+                      if (item.canceled) {
+                        return (
+                          '<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2.5 text-slate-500">' +
+                          '<div class="flex items-start justify-between gap-2">' +
+                          '<div class="min-w-0">' +
+                          '<div class="text-xs font-bold uppercase tracking-wide text-slate-400">Canceled</div>' +
+                          '<div class="mt-0.5 text-sm font-semibold line-through">' +
+                          escapeHtml(item.title) +
+                          "</div>" +
+                          '<div class="mt-0.5 text-xs">' +
+                          escapeHtml(primaryTime) +
+                          "</div>" +
+                          (item.notes
+                            ? '<div class="mt-1 text-xs text-slate-400">' + escapeHtml(item.notes) + "</div>"
+                            : "") +
+                          "</div>" +
+                          '<span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-300 text-xs font-bold text-white">' +
+                          style.initial +
+                          "</span>" +
+                          "</div>" +
+                          "</div>"
+                        );
+                      }
+
+                      return (
+                        '<div class="rounded-xl border border-l-4 p-2.5 shadow-2xs ' +
+                        style.card +
+                        '">' +
+                        '<div class="flex items-start justify-between gap-2">' +
+                        '<div class="min-w-0 flex-1">' +
+                        '<div class="flex flex-wrap items-center gap-1.5">' +
+                        '<span class="text-xs font-extrabold ' +
+                        style.timeText +
+                        '">' +
+                        escapeHtml(primaryTime) +
+                        "</span>" +
+                        shiftBadge +
+                        "</div>" +
+                        (isNonSf && item.start_time
+                          ? '<div class="text-[11px] font-medium text-slate-500">' + escapeHtml(sfHint) + "</div>"
+                          : "") +
+                        '<div class="mt-1 text-sm font-bold leading-snug">' +
+                        categoryIcon(item.category) +
+                        escapeHtml(item.title) +
+                        "</div>" +
+                        (item.location
+                          ? '<div class="mt-0.5 text-xs font-medium opacity-80">📍 ' + escapeHtml(item.location) + "</div>"
+                          : "") +
+                        (item.notes
+                          ? '<div class="mt-1 text-xs opacity-75">' + escapeHtml(item.notes) + "</div>"
+                          : "") +
+                        "</div>" +
+                        '<span title="' +
+                        style.label +
+                        '" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold shadow-2xs ' +
+                        style.badge +
+                        '">' +
+                        style.initial +
+                        "</span>" +
+                        "</div>" +
+                        "</div>"
+                      );
+                    })
+                    .join("");
+
+            return (
+              '<section class="flex min-h-[300px] flex-col rounded-2xl border p-2.5 shadow-xs ' +
+              colRing +
+              '">' +
+              '<div class="flex items-center justify-between border-b border-slate-100 pb-2">' +
+              "<div>" +
+              '<div class="text-xs font-bold uppercase tracking-wider ' +
+              (day.isToday ? "text-sky-700" : "text-slate-500") +
+              '">' +
+              weekdayName +
+              (day.isToday ? ' <span class="ml-1 rounded-full bg-sky-600 px-1.5 py-0.5 text-[10px] text-white">TODAY</span>' : "") +
+              "</div>" +
+              '<div class="text-xs font-medium text-slate-400">' +
+              monthShort +
+              "</div>" +
+              "</div>" +
+              '<span class="' +
+              dayNumCircle +
+              '">' +
+              d +
+              "</span>" +
+              "</div>" +
+              (awayHtml || lunchHtml
+                ? '<div class="mt-2 flex flex-col gap-1.5">' + awayHtml + lunchHtml + "</div>"
+                : "") +
+              '<div class="mt-2 flex flex-1 flex-col gap-2">' +
+              itemsHtml +
+              "</div>" +
+              "</section>"
+            );
+          })
+          .join("");
+      }
+
+      async function loadWeek(weekStart) {
+        try {
+          const url = "/v/" + VIEW_TOKEN + "/data?weekStart=" + encodeURIComponent(weekStart);
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) return;
+          scheduleData = await res.json();
+          currentWeekStart = scheduleData.meta.weekStart;
+          renderBoard();
+        } catch (_) {
+          // Keep current view if momentarily offline
+        }
+      }
+
+      document.getElementById("btn-prev").addEventListener("click", () => {
+        loadWeek(addDaysStr(currentWeekStart, -7));
+      });
+      document.getElementById("btn-next").addEventListener("click", () => {
+        loadWeek(addDaysStr(currentWeekStart, 7));
+      });
+      document.getElementById("btn-this-week").addEventListener("click", () => {
+        loadWeek(getMondayOfWeek(scheduleData.meta.todaySf));
+      });
+      document.getElementById("btn-next-week").addEventListener("click", () => {
+        loadWeek(addDaysStr(getMondayOfWeek(scheduleData.meta.todaySf), 7));
+      });
+
+      tzSelect.addEventListener("change", () => {
+        selectedTz = tzSelect.value;
+        try {
+          localStorage.setItem(TZ_STORAGE_KEY, selectedTz);
+        } catch (_) {}
+        renderBoard();
+      });
+
+      document.getElementById("btn-reset-sf").addEventListener("click", () => {
+        selectedTz = HOME_TZ;
+        tzSelect.value = HOME_TZ;
+        try {
+          localStorage.setItem(TZ_STORAGE_KEY, HOME_TZ);
+        } catch (_) {}
+        renderBoard();
+      });
+
+      renderBoard();
+
+      // Refresh live clock every 30s and schedule data every 2 minutes
+      setInterval(renderTimezoneState, 30000);
+      setInterval(() => loadWeek(currentWeekStart), 120000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          loadWeek(currentWeekStart);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>`;
+}
