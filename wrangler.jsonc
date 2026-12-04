@@ -11,14 +11,14 @@
     {
       "binding": "DB",
       "database_name": "family-calendar-db",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "655605c1-a272-4c56-96af-98ad8a475bef",
       "migrations_dir": "migrations"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "OAUTH_KV",
-      "id": "REPLACE_WITH_KV_NAMESPACE_ID"
+      "id": "207dede4d8b344e8b22f44d9651fa692"
     }
   ]
 }
