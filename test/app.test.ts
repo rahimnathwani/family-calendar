@@ -288,7 +288,7 @@ describe("read-only secret view & headers", () => {
     expect(validRes.headers.get("Cache-Control")).toBe("no-store");
 
     const html = await validRes.text();
-    expect(html).toContain('href="/styles.css"');
+    expect(html).toMatch(/href="\/styles\.css\?v=[0-9a-f]{12}"/);
     expect(html).toContain("America/Los_Angeles");
     expect(html).toContain("America/Detroit");
     expect(html).toContain("Europe/London");

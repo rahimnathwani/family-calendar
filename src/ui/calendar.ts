@@ -2,6 +2,7 @@ import { escapeHtml } from "../auth";
 import { resolveFamilyConfig, type FamilyConfig } from "../config";
 import type { WeekScheduleResponse } from "../types";
 import { SUN_JS, SUNSET_ELEVATION_DEG } from "./sun";
+import { STYLES_VERSION } from "../generated/styles";
 
 export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <rect width="128" height="128" rx="28" fill="#0284c7"/>
@@ -88,7 +89,7 @@ export function renderCalendarHtml(
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
   <link rel="manifest" href="/v/${encodedToken}/manifest.json" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=${STYLES_VERSION}" />
   <script>
     // Dark theme from sunset to sunrise at home; ?theme=dark or ?theme=light forces one.
     (function () {

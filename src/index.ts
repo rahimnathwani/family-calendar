@@ -68,7 +68,8 @@ export const defaultHandler = {
       return new Response(STYLES_CSS, {
         headers: {
           "Content-Type": "text/css; charset=utf-8",
-          "Cache-Control": "public, max-age=300",
+          // The page links /styles.css?v=<content hash>, so each version can be cached for good.
+          "Cache-Control": "public, max-age=31536000, immutable",
         },
       });
     }
