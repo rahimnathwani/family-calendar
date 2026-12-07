@@ -126,7 +126,7 @@ export function renderCalendarHtml(
 
   <div id="board-root" class="mx-auto flex max-w-[1600px] flex-col px-1.5 py-1.5 sm:px-2 sm:py-2">
     <!-- Top Header -->
-    <header class="rounded-xl border border-slate-200 bg-white px-2.5 py-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <header class="border border-slate-200 bg-white px-2.5 py-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <!-- Brand + Week Range -->
         <div class="flex flex-wrap items-center gap-2">
@@ -139,21 +139,21 @@ export function renderCalendarHtml(
           </div>
 
           <!-- Navigation Controls -->
-          <div class="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
+          <div class="flex items-center gap-0.5 bg-slate-100 p-0.5 dark:bg-slate-800">
             <button id="btn-prev" type="button" aria-label="Previous 7 days"
-              class="rounded-md px-2 py-1 text-sm font-semibold text-slate-700 transition hover:bg-white hover:shadow-xs active:scale-95 dark:text-slate-300 dark:hover:bg-slate-700">
+              class="px-2 py-1 text-sm font-semibold text-slate-700 transition hover:bg-white hover:shadow-xs active:scale-95 dark:text-slate-300 dark:hover:bg-slate-700">
               &lsaquo;
             </button>
             <button id="btn-this-week" type="button"
-              class="rounded-md px-2 py-1 text-xs font-semibold transition sm:text-sm">
+              class="px-2 py-1 text-xs font-semibold transition sm:text-sm">
               Today
             </button>
             <button id="btn-next-week" type="button"
-              class="rounded-md px-2 py-1 text-xs font-semibold transition sm:text-sm">
+              class="px-2 py-1 text-xs font-semibold transition sm:text-sm">
               Next 7 Days
             </button>
             <button id="btn-next" type="button" aria-label="Next 7 days"
-              class="rounded-md px-2 py-1 text-sm font-semibold text-slate-700 transition hover:bg-white hover:shadow-xs active:scale-95 dark:text-slate-300 dark:hover:bg-slate-700">
+              class="px-2 py-1 text-sm font-semibold text-slate-700 transition hover:bg-white hover:shadow-xs active:scale-95 dark:text-slate-300 dark:hover:bg-slate-700">
               &rsaquo;
             </button>
           </div>
@@ -162,7 +162,7 @@ export function renderCalendarHtml(
         <!-- Legend + Timezone Dropdown + Sync Info -->
         <div class="flex flex-wrap items-center gap-2">
           <!-- Person Color Legend -->
-          <div class="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800">
+          <div class="flex items-center gap-1.5 border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800">
             <span class="inline-flex items-center gap-1.5 text-sky-900 dark:text-sky-300">
               <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">${escapeHtml(config.childInitial)}</span>
               ${escapeHtml(config.childName)}
@@ -183,7 +183,7 @@ export function renderCalendarHtml(
           <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
             <span class="sr-only">Viewing timezone</span>
             <select id="tz-select" aria-label="Viewing timezone"
-              class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 shadow-xs outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-200 sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:ring-sky-800">
+              class="border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 shadow-xs outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-200 sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:ring-sky-800">
               ${tzOptionsHtml}
             </select>
           </label>
@@ -199,7 +199,7 @@ export function renderCalendarHtml(
     </header>
 
     <!-- Prominent Non-San Francisco Timezone Warning Banner -->
-    <div id="tz-warning-banner" class="mt-1.5 hidden rounded-xl border-2 border-amber-500 bg-amber-300 px-4 py-3 text-amber-950 shadow-md">
+    <div id="tz-warning-banner" class="mt-1.5 hidden border-2 border-amber-500 bg-amber-300 px-4 py-3 text-amber-950 shadow-md">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-start gap-3">
           <span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-950 text-sm font-black text-amber-300">!</span>
@@ -209,14 +209,14 @@ export function renderCalendarHtml(
           </div>
         </div>
         <button id="btn-reset-sf" type="button"
-          class="rounded-xl bg-amber-950 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-900 active:scale-95 sm:text-sm">
+          class="bg-amber-950 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-900 active:scale-95 sm:text-sm">
           Switch back to ${escapeHtml(config.homeCityName)}
         </button>
       </div>
     </div>
 
     <!-- 7-Day Mon-Sun Board -->
-    <main id="calendar-grid" class="mt-1.5 grid flex-1 grid-cols-1 gap-1.5 md:grid-cols-2 lg:grid-cols-7"></main>
+    <main id="calendar-grid" class="mt-1.5 grid flex-1 grid-cols-1 md:grid-cols-2 lg:grid-cols-7"></main>
 
     <!-- Quiet Footer -->
     <footer class="mt-1 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-400 dark:text-slate-500">
@@ -488,7 +488,7 @@ export function renderCalendarHtml(
           return (
             '<div title="' +
             escapeHtml(groupTitle) +
-            '" class="float-right mb-0.5 ml-1 flex flex-col gap-0.5">' +
+            '" class="float-right ml-1 flex gap-0.5">' +
             people
               .map((p) => {
                 const st = PERSON_STYLES[p];
@@ -512,7 +512,7 @@ export function renderCalendarHtml(
         return (
           '<span title="' +
           style.label +
-          '" class="float-right mb-0.5 ml-1 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold shadow-2xs ' +
+          '" class="float-right ml-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold shadow-2xs ' +
           bg +
           '">' +
           style.initial +
@@ -538,7 +538,7 @@ export function renderCalendarHtml(
 
         if (isNonSf) {
           tzSelect.className =
-            "rounded-xl border-2 border-amber-500 bg-amber-300 px-3 py-1.5 text-xs font-extrabold text-amber-950 shadow-sm outline-none transition focus:ring-2 focus:ring-amber-400 sm:text-sm";
+            "border-2 border-amber-500 bg-amber-300 px-3 py-1.5 text-xs font-extrabold text-amber-950 shadow-sm outline-none transition focus:ring-2 focus:ring-amber-400 sm:text-sm";
           banner.classList.remove("hidden");
           document.getElementById("tz-banner-title").textContent =
             "Viewing in " + tzInfo.cityName + " time (" + activeNow.abbrev + ") — Not " + FAMILY.homeCityName;
@@ -546,7 +546,7 @@ export function renderCalendarHtml(
             "Now " + activeNow.formatted + " in " + tzInfo.cityName + " (" + sfNow.formatted + " " + sfNow.abbrev + " in " + FAMILY.homeCityName + "). Columns stay on " + FAMILY.homeShortName + " days with times converted.";
         } else {
           tzSelect.className =
-            "rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 shadow-xs outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-200 sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:ring-sky-800";
+            "border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 shadow-xs outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-200 sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:ring-sky-800";
           banner.classList.add("hidden");
         }
       }
@@ -556,8 +556,8 @@ export function renderCalendarHtml(
         const nextStart = addDaysStr(today, 7);
         const btnThis = document.getElementById("btn-this-week");
         const btnNext = document.getElementById("btn-next-week");
-        const activeCls = "rounded-md bg-white px-2 py-1 text-xs font-bold text-slate-900 shadow-xs sm:text-sm dark:bg-slate-700 dark:text-slate-100";
-        const idleCls = "rounded-md px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-white/70 sm:text-sm dark:text-slate-400 dark:hover:bg-slate-700/70";
+        const activeCls = "bg-white px-2 py-1 text-xs font-bold text-slate-900 shadow-xs sm:text-sm dark:bg-slate-700 dark:text-slate-100";
+        const idleCls = "px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-white/70 sm:text-sm dark:text-slate-400 dark:hover:bg-slate-700/70";
         btnThis.className = currentWeekStart === today ? activeCls : idleCls;
         btnNext.className = currentWeekStart === nextStart ? activeCls : idleCls;
       }
@@ -586,7 +586,7 @@ export function renderCalendarHtml(
             const monthShort = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" }).format(dt);
 
             const colRing = day.isToday
-              ? "ring-2 ring-slate-900 bg-white border-slate-900 shadow-md dark:ring-slate-300 dark:border-slate-300 dark:bg-slate-900"
+              ? "relative z-10 ring-2 ring-inset ring-slate-900 bg-white border-slate-900 dark:ring-slate-300 dark:border-slate-300 dark:bg-slate-900"
               : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900";
 
             const dayNumCircle = day.isToday
@@ -603,7 +603,7 @@ export function renderCalendarHtml(
                 const label = t.label ? " · " + escapeHtml(t.label) : "";
                 const titleAttr = t.notes ? ' title="' + escapeHtml(t.notes) + '"' : "";
                 return (
-                  '<div class="flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-bold shadow-xs ' +
+                  '<div class="flex items-center gap-1 px-1.5 py-1 text-xs font-bold ' +
                   pillCls +
                   '"' +
                   titleAttr +
@@ -623,20 +623,20 @@ export function renderCalendarHtml(
               const notePart = day.lunch.note ? " · " + escapeHtml(day.lunch.note) : "";
               if (day.lunch.status === "school_foodies") {
                 lunchHtml =
-                  '<div class="rounded-lg border border-emerald-300 bg-emerald-50 px-1.5 py-1 text-xs font-bold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">' +
+                  '<div class="bg-emerald-50 px-1.5 py-1 text-xs font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">' +
                   "🍱 No packed lunch · " +
                   escapeHtml(FAMILY.lunchProgramName) +
                   notePart +
                   "</div>";
               } else if (day.lunch.status === "no_school") {
                 lunchHtml =
-                  '<div class="rounded-lg border border-violet-200 bg-violet-50 px-1.5 py-1 text-xs font-bold text-violet-900 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-200">' +
+                  '<div class="bg-violet-50 px-1.5 py-1 text-xs font-bold text-violet-900 dark:bg-violet-950 dark:text-violet-200">' +
                   "🏫 No school" +
                   notePart +
                   "</div>";
               } else if (day.lunch.status === "packed") {
                 lunchHtml =
-                  '<div class="rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">' +
+                  '<div class="bg-slate-50 px-1.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">' +
                   "🥪 Packed lunch" +
                   notePart +
                   "</div>";
@@ -645,7 +645,7 @@ export function renderCalendarHtml(
 
             const itemsHtml =
               day.items.length === 0
-                ? '<div class="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 px-1 py-6 text-center text-xs font-medium text-slate-400 dark:border-slate-700 dark:text-slate-500">No scheduled activities</div>'
+                ? '<div class="flex flex-1 items-center justify-center px-1 py-6 text-center text-xs font-medium text-slate-400 dark:text-slate-500">No scheduled activities</div>'
                 : day.items
                     .map((item) => {
                       const people = resolveItemPeople(item);
@@ -669,7 +669,7 @@ export function renderCalendarHtml(
                         if (isNonSf && startConv.dayOffset !== 0) {
                           const sign = startConv.dayOffset > 0 ? "+" : "";
                           shiftBadge =
-                            '<span class="rounded-md bg-amber-300 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">' +
+                            '<span class="bg-amber-300 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">' +
                             sign +
                             startConv.dayOffset +
                             " day (" +
@@ -680,10 +680,14 @@ export function renderCalendarHtml(
 
                       if (item.canceled) {
                         return (
-                          '<div class="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-1.5 text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">' +
-                          '<div class="flow-root">' +
-                          renderPersonBadges(people, true) +
+                          '<div class="border border-dashed border-slate-300 bg-slate-50 p-1.5 text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">' +
+                          "<div>" +
+                          '<div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">' +
                           '<div class="text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Canceled</div>' +
+                          '<span class="ml-auto">' +
+                          renderPersonBadges(people, true) +
+                          "</span>" +
+                          "</div>" +
                           '<div class="mt-0.5 text-sm font-semibold line-through">' +
                           escapeHtml(item.title) +
                           "</div>" +
@@ -699,8 +703,8 @@ export function renderCalendarHtml(
                       }
 
                       const cardFrameCls = isMulti
-                        ? "relative overflow-hidden rounded-lg border border-slate-200/90 py-1.5 pl-2.5 pr-1.5 text-slate-900 shadow-2xs dark:border-slate-700 dark:text-slate-100"
-                        : "rounded-lg border border-l-4 px-1.5 py-1.5 shadow-2xs " + singleStyle.card;
+                        ? "relative overflow-hidden py-1.5 pl-2.5 pr-1.5 text-slate-900 dark:text-slate-100"
+                        : "border-l-4 px-1.5 py-1.5 " + singleStyle.card;
                       const bgStyleAttr = isMulti
                         ? ' style="' + buildDiagonalBackground(people) + '"'
                         : "";
@@ -721,9 +725,8 @@ export function renderCalendarHtml(
                         ">" +
                         multiAccentBar +
                         '<div class="flow-root">' +
-                        renderPersonBadges(people, false) +
-                        '<div class="text-xs leading-snug">' +
-                        '<span class="mr-1.5 font-extrabold ' +
+                        '<div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-snug">' +
+                        '<span class="whitespace-nowrap font-extrabold ' +
                         timeTextCls +
                         '">' +
                         escapeHtml(primaryTime) +
@@ -733,7 +736,8 @@ export function renderCalendarHtml(
                         (isNonSf && item.start_time
                           ? '<div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">' + escapeHtml(sfHint) + "</div>"
                           : "") +
-                        '<div class="mt-1 text-sm font-bold leading-snug">' +
+                        '<div class="mt-0.5 text-sm font-bold leading-snug">' +
+                        renderPersonBadges(people, false) +
                         categoryIcon(item.category) +
                         escapeHtml(item.title) +
                         "</div>" +
@@ -750,10 +754,10 @@ export function renderCalendarHtml(
                     .join("");
 
             return (
-              '<section class="flex min-h-[300px] flex-col rounded-xl border p-1.5 shadow-xs ' +
+              '<section class="flex min-h-[300px] flex-col border-y border-r first:border-l ' +
               colRing +
               '">' +
-              '<div class="flex items-center justify-between border-b border-slate-100 px-0.5 pb-1.5 dark:border-slate-800">' +
+              '<div class="flex items-center justify-between border-b border-slate-100 px-1.5 py-1.5 dark:border-slate-800">' +
               "<div>" +
               '<div class="text-xs font-bold uppercase tracking-wider ' +
               (day.isToday ? "text-slate-900 dark:text-slate-100" : "text-slate-500 dark:text-slate-400") +
@@ -772,9 +776,9 @@ export function renderCalendarHtml(
               "</span>" +
               "</div>" +
               (awayHtml || lunchHtml
-                ? '<div class="mt-1.5 flex flex-col gap-1">' + awayHtml + lunchHtml + "</div>"
+                ? '<div class="flex flex-col gap-px">' + awayHtml + lunchHtml + "</div>"
                 : "") +
-              '<div class="mt-1.5 flex flex-1 flex-col gap-1.5">' +
+              '<div class="mt-px flex flex-1 flex-col gap-px">' +
               itemsHtml +
               "</div>" +
               "</section>"
