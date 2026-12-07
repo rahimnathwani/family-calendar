@@ -825,7 +825,7 @@ export function renderCalendarHtml(
       // The focus day is today until 6:30 PM home time, then tomorrow; -1 when that
       // day isn't on the board.
       const FOCUS_SWITCH_MINUTES = 18 * 60 + 30;
-      const MAX_FOCUS_ZOOM = 2.5;
+      const MAX_FOCUS_ZOOM = 5; // relative to the rest of the board
       function focusDayIndex() {
         const todayIdx = scheduleData.days.findIndex((d) => d.isToday);
         if (todayIdx < 0) return -1;
@@ -847,6 +847,8 @@ export function renderCalendarHtml(
             sec.style.gridColumn = "1";
             sec.style.gridRow = "1 / span 2";
             sec.style.borderLeftWidth = "1px";
+            // It stretches to full height anyway; a min-height would scale with its zoom.
+            sec.style.minHeight = "0";
             return;
           }
           // Explicit cells, so borders can collapse: no left edge, and the bottom
@@ -909,7 +911,7 @@ export function renderCalendarHtml(
           Math.floor(document.documentElement.clientHeight / lo) - 1 + "px";
         if (focus) {
           // Then enlarge the focus day on its own, as far as the screen height allows.
-          const fz = largestFittingZoom(focus, 1, MAX_FOCUS_ZOOM / lo > 1 ? MAX_FOCUS_ZOOM / lo : 1);
+          const fz = largestFittingZoom(focus, 1, MAX_FOCUS_ZOOM);
           boardRoot.dataset.focusZoom = fz.toFixed(2);
         }
       }
