@@ -11,6 +11,9 @@
     "PARENT2_NAME": "Mommy",
     "LUNCH_PROGRAM_NAME": "School Foodies",
     "DEFAULT_TIMEZONE": "America/Los_Angeles"
+    // Optional home coordinates for the sunset-to-sunrise dark theme (default: San Francisco):
+    // "HOME_LATITUDE": "37.7749",
+    // "HOME_LONGITUDE": "-122.4194",
     // Optional JSON array of extra/custom timezones for the viewer dropdown:
     // "TIMEZONE_OPTIONS": "[{\"id\":\"America/Los_Angeles\",\"label\":\"San Francisco (PT)\",\"shortLabel\":\"SF / PT\",\"cityName\":\"San Francisco\"},{\"id\":\"America/New_York\",\"label\":\"New York (ET)\",\"shortLabel\":\"NYC / ET\",\"cityName\":\"New York\"}]"
   },

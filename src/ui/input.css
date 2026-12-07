@@ -1,7 +1,14 @@
 @import "tailwindcss";
 @source "../ui";
 
+/* Dark theme follows the page clock (sunset to sunrise), not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
+  html.dark {
+    color-scheme: dark;
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

@@ -15,6 +15,30 @@ export interface FamilyConfig {
   homeLabel: string;
   homeShortName: string;
   timezones: TimezoneOption[];
+  /** Home coordinates for the sunset/sunrise dark theme; null disables automatic dark mode. */
+  homeLatitude: number | null;
+  homeLongitude: number | null;
+}
+
+// Used when the home timezone is the default and no coordinates are configured.
+const DEFAULT_HOME_COORDS = { latitude: 37.7749, longitude: -122.4194 };
+
+// Wrangler vars may arrive as strings or, if written unquoted, as numbers.
+function parseCoordinate(raw: unknown, limit: number): number | null {
+  if (typeof raw === "string" && raw.trim() === "") return null;
+  if (typeof raw !== "string" && typeof raw !== "number") return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && Math.abs(value) <= limit ? value : null;
+}
+
+function resolveHomeCoords(
+  env: Partial<Env>,
+  homeTimezone: string,
+): { latitude: number; longitude: number } | null {
+  const latitude = parseCoordinate(env.HOME_LATITUDE, 90);
+  const longitude = parseCoordinate(env.HOME_LONGITUDE, 180);
+  if (latitude !== null && longitude !== null) return { latitude, longitude };
+  return homeTimezone === HOME_TIMEZONE ? DEFAULT_HOME_COORDS : null;
 }
 
 function initialOf(name: string, fallback: string): string {
@@ -121,6 +145,7 @@ export function resolveFamilyConfig(env: Partial<Env> = {}): FamilyConfig {
   const timezones = parseTimezoneOptions(env.TIMEZONE_OPTIONS, homeTimezone);
   const homeOpt = timezones[0] ?? deriveTimezoneOption(homeTimezone);
   const homeShortName = homeOpt.shortLabel.split(" / ")[0] || homeOpt.cityName;
+  const coords = resolveHomeCoords(env, homeTimezone);
 
   return {
     calendarTitle,
@@ -136,5 +161,7 @@ export function resolveFamilyConfig(env: Partial<Env> = {}): FamilyConfig {
     homeLabel: homeOpt.label,
     homeShortName,
     timezones,
+    homeLatitude: coords?.latitude ?? null,
+    homeLongitude: coords?.longitude ?? null,
   };
 }

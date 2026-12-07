@@ -31,6 +31,8 @@ export interface Env {
   LUNCH_PROGRAM_NAME?: string;
   DEFAULT_TIMEZONE?: string;
   TIMEZONE_OPTIONS?: string;
+  HOME_LATITUDE?: string;
+  HOME_LONGITUDE?: string;
   MCP_RESOURCE?: string;
 }
 

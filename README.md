@@ -27,6 +27,7 @@ Work calendars have too much noise for a 10-year-old. This is a curated digital 
 - **Private Read-Only URL (`/v/<VIEW_TOKEN>`)**: Zero-login viewing on a kid's iPad or wall screen, served with `noindex, nofollow`, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store`. Root `/` returns `404`.
 - **iPad / Tablet PWA Mode**: Add to Home Screen for full-screen display with auto-refresh every 2 minutes.
 - **Travel-Friendly Timezone Switcher**: Defaults to your home timezone with a dropdown for extra timezones. Selecting a non-home timezone displays an unmissable warning banner, live time comparison, converted event times, and `+1 day` badges when evening events cross midnight.
+- **Night Dark Theme**: Switches to a dark board from sunset to sunrise at home, checked every 30 seconds. Add `?theme=dark` or `?theme=light` to the view URL to force one.
 - **Easy Family Customization**: Configure calendar title, family member names, lunch program name, and timezones via `wrangler.jsonc` `vars` — no code edits required.
 
 ---
@@ -107,6 +108,7 @@ Edit `vars` in your local `wrangler.jsonc` (see [wrangler.example.jsonc](wrangle
 | `LUNCH_PROGRAM_NAME` | `School Foodies` | Label shown on `school_foodies` lunch pills |
 | `DEFAULT_TIMEZONE` | `America/Los_Angeles` | Home IANA timezone for stored dates/times |
 | `TIMEZONE_OPTIONS` | SF, Detroit, London | Optional JSON array of `{ id, label, shortLabel, cityName }` |
+| `HOME_LATITUDE` / `HOME_LONGITUDE` | San Francisco, if `DEFAULT_TIMEZONE` is unchanged | Home coordinates for the automatic dark theme (sunset to sunrise). Without them, a non-default home timezone keeps the light theme |
 
 ---
 
