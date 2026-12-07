@@ -124,7 +124,7 @@ export function renderCalendarHtml(
   <!-- Tailwind safelist for person & state styling rendered in client script -->
   <div class="hidden bg-sky-50 border-sky-200 border-l-sky-600 text-sky-950 text-sky-700 bg-sky-600 bg-rose-50 border-rose-200 border-l-rose-600 text-rose-950 text-rose-700 bg-rose-600 bg-amber-50 border-amber-300 border-l-orange-500 text-orange-950 text-orange-700 bg-orange-500 bg-emerald-50 border-emerald-300 text-emerald-900 bg-violet-50 border-violet-200 text-violet-900 bg-slate-50 bg-slate-50/80 border-slate-200 border-slate-200/90 border-slate-300 border-slate-900 bg-slate-900 text-slate-900 text-slate-800 text-slate-700 text-slate-500 ring-2 ring-slate-900 shadow-md bg-amber-400 text-amber-950 border-amber-500 ring-amber-400 relative overflow-hidden pl-3.5 w-1 flex-col gap-1 flex-1 h-5 w-5 text-[10px] inset-y-0 left-0"></div>
 
-  <div class="mx-auto max-w-[1600px] px-3 py-3 sm:px-5 sm:py-4">
+  <div id="board-root" class="mx-auto flex max-w-[1600px] flex-col px-3 py-3 sm:px-5 sm:py-4">
     <!-- Top Header -->
     <header class="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -140,19 +140,19 @@ export function renderCalendarHtml(
 
           <!-- Navigation Controls -->
           <div class="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-            <button id="btn-prev" type="button" aria-label="Previous week"
+            <button id="btn-prev" type="button" aria-label="Previous 7 days"
               class="rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-white hover:shadow-xs active:scale-95 dark:text-slate-300 dark:hover:bg-slate-700">
               &lsaquo;
             </button>
             <button id="btn-this-week" type="button"
               class="rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm">
-              This Week
+              Today
             </button>
             <button id="btn-next-week" type="button"
               class="rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm">
-              Next Week
+              Next 7 Days
             </button>
-            <button id="btn-next" type="button" aria-label="Next week"
+            <button id="btn-next" type="button" aria-label="Next 7 days"
               class="rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-white hover:shadow-xs active:scale-95 dark:text-slate-300 dark:hover:bg-slate-700">
               &rsaquo;
             </button>
@@ -216,11 +216,11 @@ export function renderCalendarHtml(
     </div>
 
     <!-- 7-Day Mon-Sun Board -->
-    <main id="calendar-grid" class="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-7"></main>
+    <main id="calendar-grid" class="mt-3 grid flex-1 grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-7"></main>
 
     <!-- Quiet Footer -->
     <footer class="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-400 dark:text-slate-500">
-      <span>Week starts Monday &middot; Home timezone: ${escapeHtml(config.homeLabel)}</span>
+      <span>7 days from the first column &middot; Home timezone: ${escapeHtml(config.homeLabel)}</span>
       <span id="footer-sync-status">Auto-refreshes every 2 minutes</span>
     </footer>
   </div>
@@ -265,13 +265,6 @@ export function renderCalendarHtml(
           "-" +
           String(dt.getUTCDate()).padStart(2, "0")
         );
-      }
-
-      function getMondayOfWeek(dateStr) {
-        const [y, m, d] = dateStr.split("-").map(Number);
-        const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-        const iso = dow === 0 ? 7 : dow;
-        return addDaysStr(dateStr, -(iso - 1));
       }
 
       function getDatePartsInTz(utcMs, tz) {
@@ -319,7 +312,16 @@ export function renderCalendarHtml(
       function formatClock(hour, minute) {
         const period = hour >= 12 ? "PM" : "AM";
         const h12 = hour % 12 === 0 ? 12 : hour % 12;
-        return h12 + ":" + String(minute).padStart(2, "0") + " " + period;
+        return h12 + ":" + String(minute).padStart(2, "0") + "\u00a0" + period;
+      }
+
+      // "9:00 AM – 10:00 AM" -> "9:00 – 10:00 AM" when both ends share AM/PM.
+      function formatRange(start, end) {
+        const sp = start.slice(-3);
+        if (sp === end.slice(-3) && (sp === "\u00a0AM" || sp === "\u00a0PM")) {
+          return start.slice(0, -3) + " – " + end;
+        }
+        return start + " – " + end;
       }
 
       function convertSfTime(dateStr, timeStr, targetTz) {
@@ -382,12 +384,16 @@ export function renderCalendarHtml(
         const e = new Date(Date.UTC(ey, em - 1, ed));
         const sameMonth = sy === ey && sm === em;
         const sFmt = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(s);
-        const eFmt = new Intl.DateTimeFormat("en-US", {
-          timeZone: "UTC",
-          month: sameMonth ? undefined : "short",
-          day: "numeric",
-          year: "numeric",
-        }).format(e);
+        // Built by hand for the same month: Firefox renders {day, year} without a month
+        // as "2026 (day: 12)".
+        const eFmt = sameMonth
+          ? ed + ", " + ey
+          : new Intl.DateTimeFormat("en-US", {
+              timeZone: "UTC",
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            }).format(e);
         return sFmt + " – " + eFmt;
       }
 
@@ -482,7 +488,7 @@ export function renderCalendarHtml(
           return (
             '<div title="' +
             escapeHtml(groupTitle) +
-            '" class="flex shrink-0 flex-col gap-1">' +
+            '" class="float-right mb-1 ml-1.5 flex flex-col gap-1">' +
             people
               .map((p) => {
                 const st = PERSON_STYLES[p];
@@ -506,7 +512,7 @@ export function renderCalendarHtml(
         return (
           '<span title="' +
           style.label +
-          '" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold shadow-2xs ' +
+          '" class="float-right mb-1 ml-1.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold shadow-2xs ' +
           bg +
           '">' +
           style.initial +
@@ -546,14 +552,14 @@ export function renderCalendarHtml(
       }
 
       function renderNavButtons() {
-        const thisMonday = getMondayOfWeek(scheduleData.meta.todaySf);
-        const nextMonday = addDaysStr(thisMonday, 7);
+        const today = scheduleData.meta.todaySf;
+        const nextStart = addDaysStr(today, 7);
         const btnThis = document.getElementById("btn-this-week");
         const btnNext = document.getElementById("btn-next-week");
         const activeCls = "rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-xs sm:text-sm dark:bg-slate-700 dark:text-slate-100";
         const idleCls = "rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-white/70 sm:text-sm dark:text-slate-400 dark:hover:bg-slate-700/70";
-        btnThis.className = currentWeekStart === thisMonday ? activeCls : idleCls;
-        btnNext.className = currentWeekStart === nextMonday ? activeCls : idleCls;
+        btnThis.className = currentWeekStart === today ? activeCls : idleCls;
+        btnNext.className = currentWeekStart === nextStart ? activeCls : idleCls;
       }
 
       function renderBoard() {
@@ -654,8 +660,8 @@ export function renderCalendarHtml(
                         const startConv = convertSfTime(day.date, item.start_time, selectedTz);
                         if (item.end_time) {
                           const endConv = convertSfTime(day.date, item.end_time, selectedTz);
-                          primaryTime = startConv.displayTime + " – " + endConv.displayTime;
-                          sfHint = FAMILY.homeShortName + ": " + startConv.sfTime + " – " + endConv.sfTime;
+                          primaryTime = formatRange(startConv.displayTime, endConv.displayTime);
+                          sfHint = FAMILY.homeShortName + ": " + formatRange(startConv.sfTime, endConv.sfTime);
                         } else {
                           primaryTime = startConv.displayTime;
                           sfHint = FAMILY.homeShortName + ": " + startConv.sfTime;
@@ -675,8 +681,8 @@ export function renderCalendarHtml(
                       if (item.canceled) {
                         return (
                           '<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2.5 text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">' +
-                          '<div class="flex items-start justify-between gap-2">' +
-                          '<div class="min-w-0">' +
+                          '<div class="flow-root">' +
+                          renderPersonBadges(people, true) +
                           '<div class="text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Canceled</div>' +
                           '<div class="mt-0.5 text-sm font-semibold line-through">' +
                           escapeHtml(item.title) +
@@ -687,8 +693,6 @@ export function renderCalendarHtml(
                           (item.notes
                             ? '<div class="mt-1 text-xs text-slate-400 dark:text-slate-500">' + escapeHtml(item.notes) + "</div>"
                             : "") +
-                          "</div>" +
-                          renderPersonBadges(people, true) +
                           "</div>" +
                           "</div>"
                         );
@@ -716,10 +720,10 @@ export function renderCalendarHtml(
                         bgStyleAttr +
                         ">" +
                         multiAccentBar +
-                        '<div class="flex items-start justify-between gap-2">' +
-                        '<div class="min-w-0 flex-1">' +
-                        '<div class="flex flex-wrap items-center gap-1.5">' +
-                        '<span class="text-xs font-extrabold ' +
+                        '<div class="flow-root">' +
+                        renderPersonBadges(people, false) +
+                        '<div class="text-xs leading-snug">' +
+                        '<span class="mr-1.5 font-extrabold ' +
                         timeTextCls +
                         '">' +
                         escapeHtml(primaryTime) +
@@ -739,8 +743,6 @@ export function renderCalendarHtml(
                         (item.notes
                           ? '<div class="mt-1 text-xs opacity-75">' + escapeHtml(item.notes) + "</div>"
                           : "") +
-                        "</div>" +
-                        renderPersonBadges(people, false) +
                         "</div>" +
                         "</div>"
                       );
@@ -779,11 +781,82 @@ export function renderCalendarHtml(
             );
           })
           .join("");
+        fitToScreen();
+      }
+
+      // Zoom the whole board to the largest size that still fits the screen without
+      // scrolling, then stretch the day columns to the bottom. Zoom narrows the layout
+      // width too, so text rewraps; each step is measured rather than computed.
+      const boardRoot = document.getElementById("board-root");
+      const MAX_ZOOM = 2.5;
+
+      function overflows() {
+        const de = document.documentElement;
+        return de.scrollHeight > de.clientHeight + 1 || de.scrollWidth > de.clientWidth + 1;
+      }
+
+      // When all days sit in one row, give each day a width in proportion to how much
+      // it holds (its natural height x width), so busy days get room and the columns
+      // come out about equally tall. Quiet days keep at least half the average
+      // share, and plain fr tracks never shrink below a column's longest word.
+      function isSingleRow(grid) {
+        const tracks = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+        return grid.children.length > 1 && tracks === grid.children.length;
+      }
+
+      function balanceColumns(grid) {
+        const sections = Array.from(grid.children);
+        grid.style.alignItems = "start";
+        sections.forEach((sec) => (sec.style.minHeight = "0"));
+        const areas = sections.map((sec) => sec.offsetHeight * sec.offsetWidth);
+        grid.style.alignItems = "";
+        sections.forEach((sec) => (sec.style.minHeight = ""));
+        const mean = areas.reduce((a, b) => a + b, 0) / areas.length || 1;
+        grid.style.gridTemplateColumns = areas
+          .map((a) => (Math.max(a, mean * 0.5) / mean).toFixed(3) + "fr")
+          .join(" ");
+      }
+
+      function largestFittingZoom(lo, hi) {
+        for (let i = 0; i < 9; i++) {
+          const mid = (lo + hi) / 2;
+          boardRoot.style.zoom = String(mid);
+          if (overflows()) hi = mid;
+          else lo = mid;
+        }
+        boardRoot.style.zoom = String(lo);
+        return lo;
+      }
+
+      function fitToScreen() {
+        const grid = document.getElementById("calendar-grid");
+        boardRoot.style.minHeight = "";
+        boardRoot.style.zoom = "1";
+        boardRoot.dataset.zoom = "1";
+        grid.style.gridTemplateColumns = "";
+        const balance = isSingleRow(grid);
+        if (balance) {
+          balanceColumns(grid);
+          balanceColumns(grid);
+        }
+        if (overflows()) return; // Phones and small windows keep normal scrolling.
+        let lo = largestFittingZoom(1, MAX_ZOOM);
+        if (balance) {
+          // Wrapping changes with size; rebalance at the chosen zoom and search again.
+          balanceColumns(grid);
+          if (overflows()) lo = largestFittingZoom(1, lo);
+          else lo = largestFittingZoom(lo, MAX_ZOOM);
+        }
+        boardRoot.dataset.zoom = lo.toFixed(2);
+        boardRoot.style.minHeight =
+          Math.floor(document.documentElement.clientHeight / lo) - 1 + "px";
       }
 
       async function loadWeek(weekStart) {
         try {
-          const url = "/v/" + VIEW_TOKEN + "/data?weekStart=" + encodeURIComponent(weekStart);
+          // null = the server's today, so a board left on "Today" rolls over at midnight.
+          const url =
+            "/v/" + VIEW_TOKEN + "/data" + (weekStart ? "?weekStart=" + encodeURIComponent(weekStart) : "");
           const res = await fetch(url, { cache: "no-store" });
           if (!res.ok) return;
           scheduleData = await res.json();
@@ -801,10 +874,10 @@ export function renderCalendarHtml(
         loadWeek(addDaysStr(currentWeekStart, 7));
       });
       document.getElementById("btn-this-week").addEventListener("click", () => {
-        loadWeek(getMondayOfWeek(scheduleData.meta.todaySf));
+        loadWeek(null);
       });
       document.getElementById("btn-next-week").addEventListener("click", () => {
-        loadWeek(addDaysStr(getMondayOfWeek(scheduleData.meta.todaySf), 7));
+        loadWeek(addDaysStr(scheduleData.meta.todaySf, 7));
       });
 
       tzSelect.addEventListener("change", () => {
@@ -829,13 +902,18 @@ export function renderCalendarHtml(
       // Refresh live clock and day/night theme every 30s, schedule data every 2 minutes
       setInterval(() => {
         if (window.FamilyCalTheme.apply()) renderBoard();
-        else renderTimezoneState();
-      }, 30000);
-      setInterval(() => loadWeek(currentWeekStart), 120000);
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") {
-          loadWeek(currentWeekStart);
+        else {
+          renderTimezoneState();
+          // A longer clock string can wrap the header; refit only if that overflowed.
+          if (overflows()) fitToScreen();
         }
+      }, 30000);
+      window.addEventListener("resize", fitToScreen);
+      const refresh = () =>
+        loadWeek(currentWeekStart === scheduleData.meta.todaySf ? null : currentWeekStart);
+      setInterval(refresh, 120000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") refresh();
       });
     })();
   </script>

@@ -1,7 +1,7 @@
 import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { handleAuthorize, handleCallback } from "./auth";
 import { resolveFamilyConfig } from "./config";
-import { addDays, getMondayOfWeek, getTodayInTz, isValidDate } from "./dates";
+import { addDays, getTodayInTz, isValidDate } from "./dates";
 import { getScheduleRange } from "./db";
 import { STYLES_CSS } from "./generated/styles";
 import { handleMcpRequest } from "./mcp";
@@ -41,7 +41,8 @@ function resolveWeekBounds(
     weekStartParam && isValidDate(weekStartParam)
       ? weekStartParam
       : getTodayInTz(homeTimezone);
-  const weekStart = getMondayOfWeek(baseDate);
+  // Seven days starting at the requested date (default: today), not snapped to Monday.
+  const weekStart = baseDate;
   const weekEnd = addDays(weekStart, 6);
   return { weekStart, weekEnd };
 }

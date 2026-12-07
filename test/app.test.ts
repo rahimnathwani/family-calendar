@@ -311,8 +311,9 @@ describe("read-only secret view & headers", () => {
     );
     expect(jsonRes.status).toBe(200);
     const data = (await jsonRes.json()) as WeekScheduleResponse;
-    expect(data.meta.weekStart).toBe("2026-11-30");
-    expect(data.meta.weekEnd).toBe("2026-12-06");
+    // Seven days from the requested date, not snapped to Monday.
+    expect(data.meta.weekStart).toBe("2026-12-03");
+    expect(data.meta.weekEnd).toBe("2026-12-09");
     expect(data.days).toHaveLength(7);
 
     const cssRes = await defaultHandler.fetch(
