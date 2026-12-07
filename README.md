@@ -27,7 +27,7 @@ Work calendars have too much noise for a 10-year-old. This is a curated digital 
 - **Private Read-Only URL (`/v/<VIEW_TOKEN>`)**: Zero-login viewing on a kid's iPad or wall screen, served with `noindex, nofollow`, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store`. Root `/` returns `404`.
 - **iPad / Tablet PWA Mode**: Add to Home Screen for full-screen display with auto-refresh every 2 minutes.
 - **Travel-Friendly Timezone Switcher**: Defaults to your home timezone with a dropdown for extra timezones. Selecting a non-home timezone displays an unmissable warning banner, live time comparison, converted event times, and `+1 day` badges when evening events cross midnight.
-- **Fills the Screen**: Shows 7 days starting today. On landscape screens the board zooms to the largest size that fits without scrolling, and each day's column width follows how much it holds.
+- **Fills the Screen**: Shows 7 days starting today. On landscape screens the board zooms to the largest size that fits without scrolling. Today fills the left half in larger type, readable from across the room, with the other six days in a 3×2 grid on the right; from 6:30 PM tomorrow takes the left half instead. When neither is on the board, each day's column width follows how much it holds.
 - **Night Dark Theme**: Switches to a dark board from sunset to sunrise at home, checked every 30 seconds. Add `?theme=dark` or `?theme=light` to the view URL to force one.
 - **Easy Family Customization**: Configure calendar title, family member names, lunch program name, and timezones via `wrangler.jsonc` `vars` — no code edits required.
 

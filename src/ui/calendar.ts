@@ -822,14 +822,62 @@ export function renderCalendarHtml(
           .join(" ");
       }
 
-      function largestFittingZoom(lo, hi) {
+      // The focus day is today until 6:30 PM home time, then tomorrow; -1 when that
+      // day isn't on the board.
+      const FOCUS_SWITCH_MINUTES = 18 * 60 + 30;
+      const MAX_FOCUS_ZOOM = 2.5;
+      function focusDayIndex() {
+        const todayIdx = scheduleData.days.findIndex((d) => d.isToday);
+        if (todayIdx < 0) return -1;
+        const now = getDatePartsInTz(Date.now(), HOME_TZ);
+        const idx = now.hour * 60 + now.minute >= FOCUS_SWITCH_MINUTES ? todayIdx + 1 : todayIdx;
+        return idx < scheduleData.days.length ? idx : -1;
+      }
+      let lastFocusIdx = null;
+
+      // Focus layout: the focus day fills the left half, read from across the room;
+      // the other days sit in date order in a 3 x 2 grid on the right.
+      function applyFocusLayout(grid, f) {
+        const sections = Array.from(grid.children);
+        grid.style.gridTemplateColumns = "3fr 1fr 1fr 1fr";
+        grid.style.gridTemplateRows = "1fr 1fr";
+        let cell = 0;
+        sections.forEach((sec, i) => {
+          if (i === f) {
+            sec.style.gridColumn = "1";
+            sec.style.gridRow = "1 / span 2";
+            sec.style.borderLeftWidth = "1px";
+            return;
+          }
+          // Explicit cells, so borders can collapse: no left edge, and the bottom
+          // row drops its top edge where it meets the row above.
+          sec.style.gridColumn = String(2 + (cell % 3));
+          sec.style.gridRow = String(1 + Math.floor(cell / 3));
+          sec.style.borderLeftWidth = "0";
+          if (cell >= 3) sec.style.borderTopWidth = "0";
+          sec.style.minHeight = "0";
+          cell++;
+        });
+      }
+
+      function resetLayout(grid) {
+        grid.style.gridTemplateColumns = "";
+        grid.style.gridTemplateRows = "";
+        Array.from(grid.children).forEach((sec) => {
+          for (const prop of ["gridColumn", "gridRow", "borderLeftWidth", "borderTopWidth", "minHeight", "zoom"]) {
+            sec.style[prop] = "";
+          }
+        });
+      }
+
+      function largestFittingZoom(el, lo, hi) {
         for (let i = 0; i < 9; i++) {
           const mid = (lo + hi) / 2;
-          boardRoot.style.zoom = String(mid);
+          el.style.zoom = String(mid);
           if (overflows()) hi = mid;
           else lo = mid;
         }
-        boardRoot.style.zoom = String(lo);
+        el.style.zoom = String(lo);
         return lo;
       }
 
@@ -838,23 +886,32 @@ export function renderCalendarHtml(
         boardRoot.style.minHeight = "";
         boardRoot.style.zoom = "1";
         boardRoot.dataset.zoom = "1";
-        grid.style.gridTemplateColumns = "";
-        const balance = isSingleRow(grid);
-        if (balance) {
+        boardRoot.dataset.focusZoom = "";
+        resetLayout(grid);
+        lastFocusIdx = focusDayIndex();
+        const wide = isSingleRow(grid);
+        const focus = wide ? grid.children[lastFocusIdx] : null;
+        if (focus) applyFocusLayout(grid, lastFocusIdx);
+        else if (wide) {
           balanceColumns(grid);
           balanceColumns(grid);
         }
         if (overflows()) return; // Phones and small windows keep normal scrolling.
-        let lo = largestFittingZoom(1, MAX_ZOOM);
-        if (balance) {
+        let lo = largestFittingZoom(boardRoot, 1, MAX_ZOOM);
+        if (wide && !focus) {
           // Wrapping changes with size; rebalance at the chosen zoom and search again.
           balanceColumns(grid);
-          if (overflows()) lo = largestFittingZoom(1, lo);
-          else lo = largestFittingZoom(lo, MAX_ZOOM);
+          if (overflows()) lo = largestFittingZoom(boardRoot, 1, lo);
+          else lo = largestFittingZoom(boardRoot, lo, MAX_ZOOM);
         }
         boardRoot.dataset.zoom = lo.toFixed(2);
         boardRoot.style.minHeight =
           Math.floor(document.documentElement.clientHeight / lo) - 1 + "px";
+        if (focus) {
+          // Then enlarge the focus day on its own, as far as the screen height allows.
+          const fz = largestFittingZoom(focus, 1, MAX_FOCUS_ZOOM / lo > 1 ? MAX_FOCUS_ZOOM / lo : 1);
+          boardRoot.dataset.focusZoom = fz.toFixed(2);
+        }
       }
 
       async function loadWeek(weekStart) {
@@ -909,8 +966,9 @@ export function renderCalendarHtml(
         if (window.FamilyCalTheme.apply()) renderBoard();
         else {
           renderTimezoneState();
-          // A longer clock string can wrap the header; refit only if that overflowed.
-          if (overflows()) fitToScreen();
+          // A longer clock string can wrap the header; refit only if that overflowed,
+          // or when the focus day moves from today to tomorrow at 6:30 PM.
+          if (overflows() || focusDayIndex() !== lastFocusIdx) fitToScreen();
         }
       }, 30000);
       window.addEventListener("resize", fitToScreen);
