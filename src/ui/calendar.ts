@@ -402,7 +402,7 @@ export function renderCalendarHtml(
         rami: {
           label: FAMILY.childName,
           initial: FAMILY.childInitial,
-          card: "bg-sky-50 border-sky-200 border-l-sky-600 text-sky-950 dark:bg-sky-950/70 dark:border-sky-900 dark:border-l-sky-500 dark:text-sky-100",
+          card: "bg-sky-50 border-sky-200 border-l-sky-600 text-sky-950 dark:bg-sky-950/70 dark:border-sky-700 dark:border-l-sky-500 dark:text-sky-100",
           timeText: "text-sky-700 dark:text-sky-300",
           badge: "bg-sky-600 text-white",
           barBg: "bg-sky-600",
@@ -412,7 +412,7 @@ export function renderCalendarHtml(
         daddy: {
           label: FAMILY.parent1Name,
           initial: FAMILY.parent1Initial,
-          card: "bg-rose-50 border-rose-200 border-l-rose-600 text-rose-950 dark:bg-rose-950/70 dark:border-rose-900 dark:border-l-rose-500 dark:text-rose-100",
+          card: "bg-rose-50 border-rose-200 border-l-rose-600 text-rose-950 dark:bg-rose-950/70 dark:border-rose-700 dark:border-l-rose-500 dark:text-rose-100",
           timeText: "text-rose-700 dark:text-rose-300",
           badge: "bg-rose-600 text-white",
           barBg: "bg-rose-600",
@@ -422,7 +422,7 @@ export function renderCalendarHtml(
         mommy: {
           label: FAMILY.parent2Name,
           initial: FAMILY.parent2Initial,
-          card: "bg-amber-50 border-amber-300 border-l-orange-500 text-orange-950 dark:bg-orange-950/70 dark:border-orange-900 dark:border-l-orange-500 dark:text-orange-100",
+          card: "bg-amber-50 border-amber-300 border-l-orange-500 text-orange-950 dark:bg-orange-950/70 dark:border-orange-700 dark:border-l-orange-500 dark:text-orange-100",
           timeText: "text-orange-700 dark:text-orange-300",
           badge: "bg-orange-500 text-white",
           barBg: "bg-orange-500",
@@ -604,7 +604,7 @@ export function renderCalendarHtml(
                 const label = t.label ? " · " + escapeHtml(t.label) : "";
                 const titleAttr = t.notes ? ' title="' + escapeHtml(t.notes) + '"' : "";
                 return (
-                  '<div class="flex items-center gap-1 px-1.5 py-1 text-xs font-bold ' +
+                  '<div class="flex items-center gap-1 border border-black/15 px-1.5 py-1 text-xs font-bold ' +
                   pillCls +
                   '"' +
                   titleAttr +
@@ -624,20 +624,20 @@ export function renderCalendarHtml(
               const notePart = day.lunch.note ? " · " + escapeHtml(day.lunch.note) : "";
               if (day.lunch.status === "school_foodies") {
                 lunchHtml =
-                  '<div class="bg-emerald-50 px-1.5 py-1 text-xs font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">' +
+                  '<div class="border border-emerald-300 bg-emerald-50 px-1.5 py-1 text-xs font-bold text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200">' +
                   "🍱 No packed lunch · " +
                   escapeHtml(FAMILY.lunchProgramName) +
                   notePart +
                   "</div>";
               } else if (day.lunch.status === "no_school") {
                 lunchHtml =
-                  '<div class="bg-violet-50 px-1.5 py-1 text-xs font-bold text-violet-900 dark:bg-violet-950 dark:text-violet-200">' +
+                  '<div class="border border-violet-200 bg-violet-50 px-1.5 py-1 text-xs font-bold text-violet-900 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-200">' +
                   "🏫 No school" +
                   notePart +
                   "</div>";
               } else if (day.lunch.status === "packed") {
                 lunchHtml =
-                  '<div class="bg-slate-50 px-1.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">' +
+                  '<div class="border border-slate-200 bg-slate-50 px-1.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">' +
                   "🥪 Packed lunch" +
                   notePart +
                   "</div>";
@@ -704,8 +704,8 @@ export function renderCalendarHtml(
                       }
 
                       const cardFrameCls = isMulti
-                        ? "relative overflow-hidden py-1.5 pl-2.5 pr-1.5 text-slate-900 dark:text-slate-100"
-                        : "border-l-4 px-1.5 py-1.5 " + singleStyle.card;
+                        ? "relative overflow-hidden border border-slate-300 py-1.5 pl-2.5 pr-1.5 text-slate-900 dark:border-slate-600 dark:text-slate-100"
+                        : "border border-l-4 px-1.5 py-1.5 " + singleStyle.card;
                       const bgStyleAttr = isMulti
                         ? ' style="' + buildDiagonalBackground(people) + '"'
                         : "";
