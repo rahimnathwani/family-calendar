@@ -872,12 +872,17 @@ export function renderCalendarHtml(
         });
       }
 
-      function largestFittingZoom(el, lo, hi) {
+      function overflowAmount() {
+        const de = document.documentElement;
+        return Math.max(0, de.scrollHeight - de.clientHeight) + Math.max(0, de.scrollWidth - de.clientWidth);
+      }
+
+      function largestFittingZoom(el, lo, hi, fits = () => !overflows()) {
         for (let i = 0; i < 9; i++) {
           const mid = (lo + hi) / 2;
           el.style.zoom = String(mid);
-          if (overflows()) hi = mid;
-          else lo = mid;
+          if (fits()) lo = mid;
+          else hi = mid;
         }
         el.style.zoom = String(lo);
         return lo;
@@ -906,12 +911,18 @@ export function renderCalendarHtml(
           if (overflows()) lo = largestFittingZoom(boardRoot, 1, lo);
           else lo = largestFittingZoom(boardRoot, lo, MAX_ZOOM);
         }
+        // Stay a little short of the edge: right at it, a line can wrap one way or
+        // the other from one layout pass to the next, and the page tips into scrolling.
+        lo = Math.max(1, lo * 0.98);
+        boardRoot.style.zoom = String(lo);
         boardRoot.dataset.zoom = lo.toFixed(2);
         boardRoot.style.minHeight =
           Math.floor(document.documentElement.clientHeight / lo) - 1 + "px";
         if (focus) {
           // Then enlarge the focus day on its own, as far as the screen height allows.
-          const fz = largestFittingZoom(focus, 1, MAX_FOCUS_ZOOM);
+          // Judge it only by overflow it adds, so a stray pixel elsewhere can't pin it at 1x.
+          const base = overflowAmount();
+          const fz = largestFittingZoom(focus, 1, MAX_FOCUS_ZOOM, () => overflowAmount() <= base + 1);
           boardRoot.dataset.focusZoom = fz.toFixed(2);
         }
       }
