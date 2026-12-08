@@ -795,6 +795,7 @@ export function renderCalendarHtml(
       // width too, so text rewraps; each step is measured rather than computed.
       const boardRoot = document.getElementById("board-root");
       const MAX_ZOOM = 2.5;
+      const MIN_ZOOM = 0.5;
 
       function overflows() {
         const de = document.documentElement;
@@ -841,7 +842,9 @@ export function renderCalendarHtml(
       function applyFocusLayout(grid, f) {
         const sections = Array.from(grid.children);
         grid.style.gridTemplateColumns = "3fr 1fr 1fr 1fr";
-        grid.style.gridTemplateRows = "1fr 1fr";
+        // Rows sized by their own content (equal 1fr rows each took the busiest day's
+        // height, which overflowed at 1x); the board stretches them to fill the screen.
+        grid.style.gridTemplateRows = "auto auto";
         let cell = 0;
         sections.forEach((sec, i) => {
           if (i === f) {
@@ -904,17 +907,23 @@ export function renderCalendarHtml(
           balanceColumns(grid);
           balanceColumns(grid);
         }
-        if (overflows()) return; // Phones and small windows keep normal scrolling.
-        let lo = largestFittingZoom(boardRoot, 1, MAX_ZOOM);
+        let lo;
+        if (overflows()) {
+          // Phones and small windows keep normal scrolling; wide layouts shrink to fit.
+          if (!wide) return;
+          lo = largestFittingZoom(boardRoot, MIN_ZOOM, 1);
+        } else {
+          lo = largestFittingZoom(boardRoot, 1, MAX_ZOOM);
+        }
         if (wide && !focus) {
           // Wrapping changes with size; rebalance at the chosen zoom and search again.
           balanceColumns(grid);
-          if (overflows()) lo = largestFittingZoom(boardRoot, 1, lo);
+          if (overflows()) lo = largestFittingZoom(boardRoot, MIN_ZOOM, lo);
           else lo = largestFittingZoom(boardRoot, lo, MAX_ZOOM);
         }
         // Stay a little short of the edge: right at it, a line can wrap one way or
         // the other from one layout pass to the next, and the page tips into scrolling.
-        lo = Math.max(1, lo * 0.98);
+        lo = lo >= 1 ? Math.max(1, lo * 0.98) : lo * 0.98;
         boardRoot.style.zoom = String(lo);
         boardRoot.dataset.zoom = lo.toFixed(2);
         boardRoot.style.minHeight =
