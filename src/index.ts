@@ -6,7 +6,7 @@ import { getScheduleRange } from "./db";
 import { STYLES_CSS } from "./generated/styles";
 import { handleMcpRequest } from "./mcp";
 import type { AuthProps, Env } from "./types";
-import { ICON_SVG, renderCalendarHtml, renderManifestJson } from "./ui/calendar";
+import { ICON_SVG, PAGE_VERSION, renderCalendarHtml, renderManifestJson } from "./ui/calendar";
 
 const PRIVATE_VIEW_HEADERS = {
   "X-Robots-Tag": "noindex, nofollow",
@@ -127,7 +127,7 @@ export const defaultHandler = {
       );
 
       if (subRoute === "data") {
-        return Response.json(data, {
+        return Response.json({ ...data, pageVersion: PAGE_VERSION }, {
           headers: PRIVATE_VIEW_HEADERS,
         });
       }

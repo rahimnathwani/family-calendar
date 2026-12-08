@@ -310,7 +310,10 @@ describe("read-only secret view & headers", () => {
       ctx,
     );
     expect(jsonRes.status).toBe(200);
-    const data = (await jsonRes.json()) as WeekScheduleResponse;
+    const data = (await jsonRes.json()) as WeekScheduleResponse & { pageVersion: string };
+    // The page reloads itself when /data reports a version other than its own.
+    expect(data.pageVersion).toMatch(/^[0-9a-f]{8}$/);
+    expect(html).toContain(`const PAGE_VERSION = "${data.pageVersion}"`);
     // Seven days from the requested date, not snapped to Monday.
     expect(data.meta.weekStart).toBe("2026-12-03");
     expect(data.meta.weekEnd).toBe("2026-12-09");

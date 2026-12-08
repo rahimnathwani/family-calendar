@@ -229,6 +229,7 @@ export function renderCalendarHtml(
   <script>
     (function () {
       const VIEW_TOKEN = ${JSON.stringify(encodedToken)};
+      const PAGE_VERSION = ${JSON.stringify(PAGE_VERSION)};
       const FAMILY = ${safeConfigJson};
       const HOME_TZ = FAMILY.homeTimezone;
       const TZ_STORAGE_KEY = "family_cal_timezone_v1";
@@ -934,7 +935,13 @@ export function renderCalendarHtml(
             "/v/" + VIEW_TOKEN + "/data" + (weekStart ? "?weekStart=" + encodeURIComponent(weekStart) : "");
           const res = await fetch(url, { cache: "no-store" });
           if (!res.ok) return;
-          scheduleData = await res.json();
+          const next = await res.json();
+          // A deploy changed the page itself: reload to pick up the new code.
+          if (next.pageVersion && next.pageVersion !== PAGE_VERSION) {
+            location.reload();
+            return;
+          }
+          scheduleData = next;
           currentWeekStart = scheduleData.meta.weekStart;
           renderBoard();
         } catch (_) {
@@ -995,4 +1002,18 @@ export function renderCalendarHtml(
   </script>
 </body>
 </html>`;
+}
+
+// Changes whenever the page's code or stylesheet does. /data reports it, and an open
+// page that sees a different one reloads itself, so a deploy reaches screens that are
+// left running (a kitchen display) without anyone restarting the browser.
+export const PAGE_VERSION = fnv1a(renderCalendarHtml.toString() + SUN_JS + STYLES_VERSION);
+
+function fnv1a(str: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
 }
